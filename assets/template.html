@@ -8,6 +8,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@400;700;900&family=Russo+One&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Golos+Text:wght@400;700;900&family=Manrope:wght@400;700;800&family=Geologica:wght@400;600;700;800&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
+  /* Кириллические семейства для редактора: локальные OFL-файлы, без зависимости от Google Fonts. */
+  @font-face { font-family:'Bona Nova'; src:url('fonts/cyrillic/bonanova.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Cormorant Garamond'; src:url('fonts/cyrillic/cormorantgaramond.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Dela Gothic One'; src:url('fonts/cyrillic/delagothicone.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'EB Garamond'; src:url('fonts/cyrillic/ebgaramond.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Literata'; src:url('fonts/cyrillic/literata.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Literata'; src:url('fonts/cyrillic/literata-italic.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap; }
+  @font-face { font-family:'Oswald'; src:url('fonts/cyrillic/oswald.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Piazzolla'; src:url('fonts/cyrillic/piazzolla.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Prata'; src:url('fonts/cyrillic/prata.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Tektur'; src:url('fonts/cyrillic/tektur.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Tektur'; src:url('fonts/cyrillic/tektur-bold.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Ysabeau Office'; src:url('fonts/cyrillic/ysabeauoffice.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Sangha Kali'; src:url('fonts/valery/sangha-kali.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'Pecita'; src:url('fonts/valery/pecita.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #2a2a2a; font-family: 'Inter', sans-serif; overflow: hidden; height: 100vh; }
   .toolbar {
@@ -77,6 +93,12 @@
   /* z-index: 0 — свой контекст наложения: слои растяжки .img-fade (z-index 2) не всплывают над соседними блоками текста */
   .img-crop { position: relative; z-index: 0; max-width: 100%; }
   .img-crop.cropping { outline: 2px dashed rgba(0,120,255,0.8); outline-offset: 2px; }
+  /* Режим «Кадр» (спека frame-photo, C): снимок двигается и масштабируется внутри неподвижной рамки */
+  .img-crop.framing { outline: 2px dashed rgba(255,170,0,0.9); outline-offset: 2px; }
+  .img-crop.framing img, .img-crop.framing img.dragging { cursor: move; }
+  /* Граница слайда в редакторе (спека frame-photo, A): одна серая линия 1 px на экране при масштабе превью 0,38
+     (#888 — контраст ≥ 3:1 и к фону редактора #2a2a2a, и к белому, чёрному, графитовому слайду; решение автора 16.11.2026). Только у слайдов в .story-wrap — клон экспорта лежит в body и правила не получает. */
+  .viewport .story-wrap > .story { outline: calc(1px / 0.38) solid #888; outline-offset: 0; }
   /* Форма картинки (ряд «Форма» в панели): атрибут на обёртке переживает дубль, сохранение и экспорт.
      Круг = скругление 50 % квадратного окна; неквадратное окно setImageShape сама дообрезает по центру. */
   .img-crop[data-shape="rounded"] { border-radius: 36px; overflow: hidden; }
@@ -200,6 +222,14 @@
     z-index: 300; opacity: 0; transition: opacity 0.2s; pointer-events: none;
   }
   .toast.visible { opacity: 1; }
+  /* Колода открыта в нескольких вкладках (спека undo-tabs, D2): над слайдом, под тулбаром, не закрывается сама */
+  #tab-warning {
+    position: fixed; top: calc(var(--tb, 56px) + 10px); left: 50%; transform: translateX(-50%);
+    max-width: min(560px, calc(100vw - 32px)); z-index: 250; display: none;
+    background: #ff9f1a; color: #1a1a1a; border-radius: 8px; padding: 10px 16px;
+    font: 600 13px/1.4 'Inter', sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.35); text-align: center;
+  }
+  #tab-warning.on { display: block; }
 
   /* Editorial typography */
   .story-title {
@@ -311,6 +341,15 @@
                   display: flex; justify-content: space-between; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
   .font-current::after { content: '▾'; color: #888; font-family: 'Inter', sans-serif; }
   .font-row { display: none; max-height: 260px; overflow-y: auto; margin-top: 4px; border: 1px solid #333; border-radius: 4px; background: #181818; }
+  .font-search-wrap { position: sticky; top: 0; z-index: 2; padding: 8px; background: #181818; border-bottom: 1px solid #383838; }
+  .font-search { width: 100%; padding: 8px 10px; background: #252525; color: #fff; border: 1px solid #555; border-radius: 4px; outline: none; font: 13px 'Inter', sans-serif; }
+  .font-search:focus { border-color: #70afff; box-shadow: 0 0 0 2px #70afff33; }
+  .font-catalog-item { padding: 9px 10px; border-top: 1px solid #292929; font: 12px/1.35 'Inter', sans-serif; color: #bbb; }
+  .font-catalog-item strong { display: block; font-size: 13px; color: #e4e4e4; margin-bottom: 3px; }
+  .font-catalog-item small { display: block; color: #aaa; }
+  .font-catalog-item a { display: inline-block; margin-top: 4px; color: #8dc0ff; text-underline-offset: 2px; }
+  .font-empty { padding: 14px 10px; color: #aaa; font: 12px 'Inter', sans-serif; }
+  .font-row [hidden] { display: none !important; }
   .font-row.open { display: block; }
   .font-group { padding: 6px 8px 3px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #777; }
   .font-btn { padding: 5px 10px; cursor: pointer; font-size: 16px; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.1s; }
@@ -379,7 +418,7 @@
                     background: var(--ui-bg2); border-color: var(--ui-line2); color: #d4d4d4; transition: background .15s, border-color .15s, color .15s; }
   .toolbar button:hover { background: var(--ui-bg3); border-color: #4a4a4a; color: #fff; }
   .toolbar button:focus-visible, .inspector :focus-visible { outline: 2px solid var(--ui-acc); outline-offset: 1px; }
-  .toolbar button.fmt-btn.active, #guides-btn.on { background: var(--ui-acc-bg); border-color: var(--ui-acc-line); color: var(--ui-acc); }
+  .toolbar button.fmt-btn.active, #guides-btn.on, #preview-sound-btn.on { background: var(--ui-acc-bg); border-color: var(--ui-acc-line); color: var(--ui-acc); }
   .toolbar .tb-save { background: #e9e9e9; color: #111; border-color: #e9e9e9; font-weight: 600; }
   .toolbar .tb-save:hover { background: #fff; color: #000; border-color: #fff; }
   .toolbar .sep { color: transparent; width: 1px; height: 22px; background: var(--ui-line2); margin: 0 4px; overflow: hidden; }
@@ -388,10 +427,26 @@
   .tb-menu { position: relative; display: inline-flex; }
   .tb-menu-btn { display: inline-flex; align-items: center; gap: 4px; }
   .tb-menu-btn .i { width: 12px; height: 12px; }
+  .toolbar .tb-icon { display: inline-flex; align-items: center; justify-content: center; padding: 6px 8px; }
+  .toolbar .tb-icon .i { width: 15px; height: 15px; }
+  #preview-sound-btn .i-on { display: none; }
+  #preview-sound-btn.on .i-on { display: block; }
+  #preview-sound-btn.on .i-off { display: none; }
   .tb-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 130; min-width: 150px; padding: 6px;
     background: #1b1b1b; border: 1px solid var(--ui-line2); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.45); flex-direction: column; gap: 4px; }
   .tb-menu.open .tb-pop { display: flex; }
   .tb-pop button { text-align: left; }
+  .tb-pop .tb-row { display: flex; align-items: center; gap: 6px; }
+  .tb-pop .tb-row button { flex: 1; }
+  .tb-pop .tb-check { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; color: #d4d4d4; }   /* как текст кнопок меню */
+  .tb-pop input#video-duration { width: 52px; padding: 4px 6px; background: #111; color: #eee; border: 1px solid var(--ui-line2); border-radius: 6px; font: inherit; }
+  .tb-pop button:disabled { opacity: .45; cursor: default; }
+  .tb-pop hr { border: 0; border-top: 1px solid var(--ui-line2); margin: 2px 0; width: 100%; }
+  /* Ролик на слайде (спека 2026-11-13-video-export): video.clip поверх картинки-подложки того же блока.
+     Видео не ловит клики — блок выбирается, двигается и экспортируется в PNG как картинка-подложка. */
+  .story-video { position: relative; }
+  .story-video video.clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; border-radius: inherit; display: block; }
+  .story-video.rounded video.clip { border-radius: 34px; }
 
   /* ---- инспектор ---- */
   .inspector { position: fixed; z-index: 120; top: var(--tb); bottom: 0; right: 0; width: var(--insp-w);
@@ -415,10 +470,13 @@
   .bg-preset:hover { border-color: #777; }
   .bg-preset.active { border-color: var(--ui-acc); box-shadow: 0 0 0 1px var(--ui-acc); }
   .toolbar .tb-pick { width: 15px; height: 15px; }
-  .insp-lead { padding: 0 0 4px; color: var(--ui-mute); font-size: 13px; line-height: 1.5; }
-  .insp-keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; padding: 8px 0 0; font-size: 12px; }
-  .insp-keys dt { color: var(--ui-fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .insp-keys dd { color: var(--ui-dim); }
+  /* комментарий к слайду (спека 2026-11-16-slide-comments) */
+  .inspector textarea#slide-comment { display: block; width: 100%; min-height: calc(4 * 1.45em + 16px); resize: vertical;
+    background: #101010; border: 1px solid var(--ui-line2); border-radius: 6px; padding: 8px 10px; margin: 0;
+    color: #fff; font: 13px/1.45 var(--ui-font); outline: none; box-sizing: border-box; }
+  .inspector textarea#slide-comment:focus { border-color: var(--ui-acc-line); }
+  .inspector textarea#slide-comment:disabled { opacity: .5; cursor: not-allowed; }
+  .comments-count { color: var(--ui-mute); font-size: 12px; }
   .insp-sec { border-bottom: 1px solid var(--ui-line); padding: 14px 16px 16px; }
   .insp-h { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--ui-mute); margin: 0 0 10px;
     display: flex; align-items: center; justify-content: space-between; user-select: none; }
@@ -543,9 +601,11 @@
   <button class="fmt-btn" data-fmt="wide" onclick="setFormat('wide')" title="Горизонтальная обложка — 1920×1080">16:9</button>
   <span class="sep">|</span>
   <button id="guides-btn" onclick="toggleGuides()" title="Направляющие: поля 64px и граница низа над футером (в экспорт не попадают)">Поля</button>
-  <span class="sep">|</span>
-  <button id="moodboard-btn" onclick="openMoodboard()" style="display:none">Мудборд</button>
   <span class="sep" id="moodboard-sep" style="display:none">|</span>
+  <button id="moodboard-btn" onclick="openMoodboard()" style="display:none">Мудборд</button>
+  <span class="sep">|</span>
+  <button id="undo-btn" onmousedown="event.preventDefault()" onclick="undo()" title="Нечего отменять" aria-label="Отменить" disabled>&#8592;</button>
+  <button id="redo-btn" onmousedown="event.preventDefault()" onclick="redo()" title="Нечего повторять" aria-label="Повторить" disabled>&#8594;</button>
   <button onclick="openSignature()" title="Подпись в углу каждой карточки">Подпись</button>
   <button id="png-btn" onclick="downloadOne(current,'png')" title="Выгрузить открытый слайд в PNG">PNG</button>
   <span class="tb-menu" id="export-menu">
@@ -554,8 +614,18 @@
       <button onclick="downloadOne(current,'jpeg')" title="Экспорт текущего слайда в JPEG">Слайд JPEG</button>
       <button onclick="downloadAll('png')" title="Экспорт всех слайдов в PNG">Все PNG</button>
       <button onclick="downloadAll('jpeg')" title="Экспорт всех слайдов в JPEG">Все JPEG</button>
+      <hr>
+      <span class="tb-row" onclick="event.stopPropagation()">
+        <button id="export-video-btn" onclick="exportVideo(current)" title="На этом слайде нет роликов" disabled>Слайд MP4</button>
+        <input id="video-duration" type="text" inputmode="decimal" value="12" title="Длина видео, секунд (1–60); по умолчанию — длина верхнего ролика слайда" onchange="onVideoDurationChange(this)" onblur="onVideoDurationBlur(this)">
+        <span class="tb-label">с</span>
+        <label class="tb-check" title="Звук верхнего по слою ролика в MP4"><input type="checkbox" id="video-sound" checked onchange="updateVideoButton()">Звук</label>
+      </span>
     </span>
   </span>
+  <span class="sep">|</span>
+  <button id="preview-sound-btn" class="tb-icon" onmousedown="event.preventDefault()" onclick="togglePreviewSound()" title="Звук роликов в редакторе: включить" aria-label="Звук роликов в редакторе: включить" aria-pressed="false"><svg class="i i-off"><use href="#i-mute"/></svg><svg class="i i-on"><use href="#i-sound"/></svg></button>
+  <button id="restart-video-btn" class="tb-icon" onmousedown="event.preventDefault()" onclick="restartSlideVideos()" title="На этом слайде нет роликов" aria-label="Перезапустить ролики слайда с первого кадра" disabled><svg class="i"><use href="#i-restart"/></svg></button>
   <span class="sep">|</span>
   <button class="tb-save" onclick="saveDocument()" title="Записать всю вёрстку обратно в этот HTML-файл (Cmd+S)">Сохранить</button>
 </div>
@@ -688,6 +758,9 @@
   <symbol id="i-file" viewBox="0 0 16 16"><path d="M8 10.5V2.5M5 5.5l3-3 3 3M2.5 10v3.5h11V10"/></symbol>
   <symbol id="i-grid" viewBox="0 0 16 16"><path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.5L8 10l3.5-3.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.5 6l3.5 4M14 6l-3.5 4"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 16 16"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5"/><path d="M4.4 1.8v2.9h2.9"/><path d="M7 6.2v3.6L9.9 8z"/></symbol>
 </svg>
 
 <!-- Инспектор: прилеплен к краю экрана (вариант раскладки — переключатель «Вид» в тулбаре).
@@ -696,6 +769,18 @@
 <aside class="inspector" id="inspector" aria-label="Свойства">
 <div class="insp-empty" id="slide-panel">
   <div class="insp-head"><span class="insp-title" id="slide-panel-title">Слайд 1</span></div>
+  <section class="insp-sec" data-sec="slide-comment">
+    <h4 class="insp-h">Комментарий</h4>
+    <div class="insp-body">
+      <textarea id="slide-comment" rows="4" spellcheck="true" placeholder="Заметка к этому слайду — что поправить"></textarea>
+      <div class="comments-count" id="comments-count">Комментариев пока нет</div>
+      <div class="btn-grid two">
+        <button class="editor-btn" id="comments-copy-btn" onclick="copyCommentsMarkdown()">Скопировать в Markdown</button>
+        <button class="editor-btn" id="comments-md-btn" onclick="downloadCommentsMarkdown()">Сохранить .md</button>
+      </div>
+      <div class="insp-note">Сохраняются в файл колоды по ⌘S</div>
+    </div>
+  </section>
   <section class="insp-sec" data-sec="slide-bg">
     <h4 class="insp-h">Фон</h4>
     <div class="insp-body">
@@ -718,20 +803,6 @@
         <button class="editor-btn" id="bg-upload-btn" onclick="document.getElementById('bg-file-input').click()"><svg class="i"><use href="#i-file"/></svg>Загрузить фон</button>
         <button class="editor-btn" id="bg-clear-btn" onclick="setSlideBgImage(null)"><svg class="i"><use href="#i-x"/></svg>Убрать картинку</button>
       </div>
-    </div>
-  </section>
-  <section class="insp-sec" data-sec="slide-help">
-    <h4 class="insp-h">Как работать</h4>
-    <div class="insp-body">
-      <p class="insp-lead">Кликни по тексту или картинке на слайде — здесь появятся их настройки.</p>
-      <dl class="insp-keys">
-        <dt>← →</dt><dd>соседний слайд</dd>
-        <dt>⌘ Z · ⇧⌘ Z</dt><dd>отменить · повторить</dd>
-        <dt>⌫</dt><dd>удалить выбранный блок</dd>
-        <dt>Esc</dt><dd>выйти из текста · снять выбор</dd>
-        <dt>⌘ S</dt><dd>сохранить в этот файл</dd>
-        <dt>Перетаскивание</dt><dd>файл на картинку заменяет её</dd>
-      </dl>
     </div>
   </section>
 </div>
@@ -770,6 +841,7 @@
     <h4 class="insp-h">Обрезка и форма</h4>
     <div class="insp-body">
       <button class="editor-btn wide" id="crop-btn" onclick="toggleCropMode()"><svg class="i"><use href="#i-crop"/></svg>Обрезка</button>
+      <button class="editor-btn wide" id="frame-btn" onclick="toggleFrameMode()" title="Двигать и масштабировать снимок внутри рамки — или двойной клик по картинке">Кадр</button>
       <div class="btn-grid three" id="shape-row">
         <button class="editor-btn shape-btn" data-shape="none" onclick="setImageShape('none')" title="Прямоугольник как есть"><i class="shape-ic sq"></i>Как есть</button>
         <button class="editor-btn shape-btn" data-shape="rounded" onclick="setImageShape('rounded')" title="Скруглённые углы"><i class="shape-ic rd"></i>Скругл.</button>
@@ -944,9 +1016,11 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="tab-warning" role="alert">Эта колода открыта в нескольких вкладках. Правьте и сохраняйте в одной — сохранение из другой затрёт правки.</div>
 
 <div class="slide-counter" id="slide-counter"></div>
 
+<script src="fonts/valery/catalog.js"></script>
 <script src="moodboard-data.js"></script>
 <script src="backgrounds/backgrounds.js" onerror="window.BACKGROUNDS = window.BACKGROUNDS || []"></script>
 <script>
@@ -981,12 +1055,16 @@ updateCounter();
 
 function goTo(i) {
   if (i < 0 || i >= totalSlides) return;
+  if (frameTarget && typeof exitFrameMode === 'function') exitFrameMode();
   slides[current].classList.remove('active');
   current = i;
   slides[current].classList.add('active');
   updateCounter();
   if (rotReady) placeRotHandles();
   if (typeof syncSlidePanel === 'function') syncSlidePanel();
+  if (typeof updateVideoButton === 'function') updateVideoButton();
+  if (typeof syncVideoDuration === 'function') syncVideoDuration();
+  if (typeof onSlideShownPreview === 'function') onSlideShownPreview();
 }
 function go(dir) { goTo(current + dir); }
 
@@ -1045,7 +1123,7 @@ function applyWrapTransform(img) {
   const c = getCrop(img);
   // (l − r)/2 — компенсация flex-центрирования обрезанного окна.
   // scale на обёртке масштабирует обрезанную картинку целиком (окно + содержимое).
-  wrap.style.transform = `translate(${w.tx + (c.l - c.r) / 2}px, ${w.ty}px) scale(${w.scale || 1})` + (w.rot ? ` rotate(${w.rot}deg)` : '');
+  wrap.style.transform = `translate(${w.tx + cropShiftX(c)}px, ${w.ty}px) scale(${w.scale || 1})` + (w.rot ? ` rotate(${w.rot}deg)` : '');
   if (rotReady && img === activeImgTarget) placeRotHandles();
 }
 
@@ -1055,7 +1133,7 @@ document.addEventListener('pointerdown', (e) => {
   const img = e.target.closest('.story-image-block img');
   if (!img) return;
   // В режиме обрезки драг панорамирует картинку внутри окна; иначе — переносит обёртку целиком
-  const panning = (cropTarget === img);
+  const panning = (cropTarget === img) || (frameTarget === img);
   const state = panning ? getImageTransform(img) : getWrapTransform(img);
   imgDragState = {
     img,
@@ -1084,6 +1162,7 @@ document.addEventListener('pointermove', (e) => {
     s.tx = imgDragState.startTx + dx / k;
     s.ty = imgDragState.startTy + dy / k;
     (imgDragState.panning ? applyImageTransform : applyWrapTransform)(imgDragState.img);
+    if (frameTarget === imgDragState.img) clampFrame(imgDragState.img);
     e.preventDefault();
   }
 }, true);
@@ -1108,12 +1187,20 @@ document.addEventListener('pointercancel', () => {
 // Компенсации маргинами/translateX держат необрезанные края на своих местах.
 const imageCrops = new WeakMap();
 let cropTarget = null; // img, у которого сейчас включён режим обрезки
+var frameTarget = null; // img в режиме «Кадр» (спека frame-photo, C); var — goTo и resetCrop видят его до объявления модуля
 
 function getCrop(img) {
   if (!imageCrops.has(img)) imageCrops.set(img, { t: 0, r: 0, b: 0, l: 0, w: 0, h: 0 });
   return imageCrops.get(img);
 }
 function getCropWrap(img) { return img.closest('.img-crop'); }
+// Обрезка есть, если обрезан хоть один край или картинка стоит в рамке (frame: новое фото в рамке старого, режим «Кадр»).
+// Рамка хранит свои поля ft/fb и горизонтальный сдвиг fx отдельно от краёв снимка t/b/l/r: окно и вёрстка
+// не меняются, когда внутри рамки другой снимок другого размера (спека frame-photo, B).
+function hasCrop(c) { return !!(c.t || c.r || c.b || c.l || c.frame); }
+function cropMarginTop(c) { return c.frame ? c.ft : c.t; }
+function cropMarginBottom(c) { return c.frame ? c.fb : c.b; }
+function cropShiftX(c) { return c.frame ? c.fx : (c.l - c.r) / 2; }
 function ensureCropWrap(img) {
   let wrap = getCropWrap(img);
   if (wrap) return wrap;
@@ -1129,9 +1216,10 @@ function applyCrop(img) {
   const wrap = getCropWrap(img);
   if (!wrap) return;
   const c = getCrop(img);
-  if (!(c.t || c.r || c.b || c.l)) {
+  if (!hasCrop(c)) {
     // Чистим только crop-свойства: transform обёртки хранит перенос картинки, его не трогаем
     wrap.style.overflow = '';
+    wrap.style.borderRadius = '';
     wrap.style.width = ''; wrap.style.height = '';
     wrap.style.marginTop = ''; wrap.style.marginBottom = '';
     img.style.width = ''; img.style.height = '';
@@ -1141,12 +1229,17 @@ function applyCrop(img) {
     return;
   }
   wrap.style.overflow = 'hidden';
+  // Скругление картинки из CSS колоды (стиль andreev: «.rounded img») окно обрезки срезало бы вместе с краями
+  // снимка — рамка берёт его себе. Своя форма (data-shape) задаётся CSS обёртки и важнее.
+  wrap.style.borderRadius = '';
+  const imgRadius = getComputedStyle(img).borderRadius;
+  if (!wrap.dataset.shape && imgRadius && parseFloat(imgRadius) > 0) wrap.style.borderRadius = imgRadius;
   wrap.style.width = (c.w - c.l - c.r) + 'px';
   wrap.style.height = (c.h - c.t - c.b) + 'px';
   // Вертикаль: маргины сохраняют суммарную высоту блока — соседние блоки не съезжают,
   // а необрезанный край остаётся на месте.
-  wrap.style.marginTop = c.t + 'px';
-  wrap.style.marginBottom = c.b + 'px';
+  wrap.style.marginTop = cropMarginTop(c) + 'px';
+  wrap.style.marginBottom = cropMarginBottom(c) + 'px';
   // Горизонталь (компенсация центрирования) — внутри applyWrapTransform вместе с переносом.
   applyWrapTransform(img);
   // Фиксируем layout-размер картинки: иначе max-width:100% сожмёт её под окно кропа.
@@ -1182,7 +1275,9 @@ rehydrateImageState();
 function resetCrop(img) {
   const c = getCrop(img);
   c.t = c.r = c.b = c.l = 0; c.w = 0; c.h = 0;
+  delete c.frame; delete c.ft; delete c.fb; delete c.fx;
   if (cropTarget === img) exitCropMode();
+  if (frameTarget === img) exitFrameMode();
   // Панорама внутри окна без окна не имеет смысла; перенос (на обёртке) сохраняем
   const t = getImageTransform(img);
   t.tx = 0; t.ty = 0;
@@ -1195,6 +1290,7 @@ function toggleCropMode() {
   if (!target) return;
   if (cropTarget === target) { exitCropMode(); return; }
   exitCropMode();
+  exitFrameMode(); // «Кадр» и «Обрезка» взаимоисключающие
   cropTarget = target;
   const wrap = ensureCropWrap(target);
   const c = getCrop(target);
@@ -1226,6 +1322,101 @@ function exitCropMode() {
   if (activeImgTarget) syncScaleUI(activeImgTarget); // слайдер обратно = масштаб целиком
 }
 
+// ===== Режим «Кадр»: снимок внутри неподвижной рамки (спека frame-photo, C) =====
+// Двойной клик по картинке или кнопка «Кадр»: перетаскивание двигает снимок (imageTransform tx/ty), ползунок
+// масштабирует его (100 % = cover рамки), рамка (окно .img-crop) стоит. clampFrame не даёт снимку открыть
+// пустые поля (или выйти за рамку, если он меньше её). Вход и выход — не шаги истории.
+function frameGeom(img) { const c = getCrop(img); return { c, vw: c.w - c.l - c.r, vh: c.h - c.t - c.b }; }
+function coverScale(img) { const { c, vw, vh } = frameGeom(img); return Math.max(vw / c.w, vh / c.h); }
+function clampFrame(img) {
+  const { c, vw, vh } = frameGeom(img), s = getImageTransform(img);
+  const W = c.w * s.scale / 2, H = c.h * s.scale / 2;
+  const cx0 = -c.l + c.w / 2, cy0 = -c.t + c.h / 2; // центр снимка без сдвига, в координатах окна
+  const lim = (half, size) => half * 2 >= size ? [size - half, half] : [half, size - half];
+  const [x0, x1] = lim(W, vw), [y0, y1] = lim(H, vh);
+  s.tx = cropClamp(cx0 + s.tx, x0, x1) - cx0;
+  s.ty = cropClamp(cy0 + s.ty, y0, y1) - cy0;
+  applyImageTransform(img);
+}
+// Масштаб снимка вокруг центра окна; затем ограничение краёв
+function setFrameScale(img, ns) {
+  const { c, vw, vh } = frameGeom(img), s = getImageTransform(img);
+  const cx0 = -c.l + c.w / 2, cy0 = -c.t + c.h / 2;
+  const ux = (vw / 2 - (cx0 + s.tx)) / s.scale, uy = (vh / 2 - (cy0 + s.ty)) / s.scale;
+  s.scale = ns; s.tx = vw / 2 - cx0 - ux * ns; s.ty = vh / 2 - cy0 - uy * ns;
+  clampFrame(img);
+}
+// Мягкий сброс (B5 в режиме): cover по центру; маленькая картинка — «как есть», 1:1
+function resetFrameShot(img) {
+  const { c, vw, vh } = frameGeom(img), s = getImageTransform(img), cs = coverScale(img);
+  const nw = img.naturalWidth || c.w;
+  s.scale = (cs * c.w / nw > 2) ? nw / c.w : cs;
+  s.tx = vw / 2 - (-c.l + c.w / 2); s.ty = vh / 2 - (-c.t + c.h / 2);
+  clampFrame(img);
+}
+function frameScaleRange(img) {
+  const cs = coverScale(img), cur = getImageTransform(img).scale / cs * 100;
+  const nw = img.naturalWidth || getCrop(img).w;
+  const asIs = (nw / getCrop(img).w) / cs * 100; // «как есть» в процентах от cover
+  imgScaleInput.min = Math.max(1, Math.floor(Math.min(10, asIs, cur)));
+  imgScaleInput.max = Math.ceil(Math.max(400, cur));
+}
+// Служебное изменение разметки (вход в «Кадр», рамка из прямоугольника) — не шаг истории (C6a).
+// histClean() до изменения: нет незаписанной правки (или ожидающий шаг — только выбор блока, снимок тот же).
+// rebaseHistory(clean) после: если было чисто — снимок истории догоняет разметку, ожидание шага снимается.
+function histClean() { return !histTimer || snapshotDeck().html === lastSnap.html; }
+function rebaseHistory(clean) {
+  histObserver.takeRecords();
+  if (!clean) return;
+  clearTimeout(histTimer); histTimer = null;
+  lastSnap = snapshotDeck();
+  updateHistoryButtons();
+}
+function toggleFrameMode(img) {
+  img = img || activeImgTarget;
+  if (!img) return;
+  if (frameTarget === img) { exitFrameMode(); return; }
+  if (img.closest('.story-video')) return;
+  exitFrameMode(); exitCropMode();
+  if (activeImgTarget !== img) openImageEditor(img);
+  const clean = histClean();
+  const c = getCrop(img);
+  if (!hasCrop(c)) { // C5: прямоугольник картинки становится рамкой; видимо ничего не меняется
+    const w = img.offsetWidth, h = img.offsetHeight;
+    if (!(w > 0 && h > 0)) return;
+    Object.assign(c, { w, h, t: 0, r: 0, b: 0, l: 0, frame: 1, ft: 0, fb: 0, fx: 0 });
+    applyCrop(img);
+  }
+  frameTarget = img;
+  ensureCropWrap(img).classList.add('framing');
+  const btn = document.getElementById('frame-btn');
+  if (btn) btn.classList.add('on');
+  frameScaleRange(img);
+  syncScaleUI(img);
+  placeRotHandles();
+  rebaseHistory(clean);
+}
+function exitFrameMode() {
+  if (!frameTarget) return;
+  const img = frameTarget;
+  const clean = histClean();
+  frameTarget = null;
+  const wrap = getCropWrap(img);
+  if (wrap) wrap.classList.remove('framing');
+  const btn = document.getElementById('frame-btn');
+  if (btn) btn.classList.remove('on');
+  imgScaleInput.min = 20; imgScaleInput.max = 400;
+  if (typeof placeRotHandles === 'function' && rotReady) placeRotHandles();
+  if (activeImgTarget) syncScaleUI(activeImgTarget);
+  rebaseHistory(clean);
+}
+document.addEventListener('dblclick', (e) => {
+  const img = e.target.closest && e.target.closest('.story-image-block img');
+  if (!img || img.closest('.story-video')) return; // C7: по тексту — обычное выделение слова
+  e.preventDefault();
+  toggleFrameMode(img);
+});
+
 let cropDragState = null;
 const CROP_MIN = 100; // окно кропа не меньше 100px по каждой оси
 function startCropDrag(e) {
@@ -1248,6 +1439,10 @@ document.addEventListener('pointermove', (e) => {
   if (cropDragState.side === 'bottom') c.b = cropClamp(s.b - dy, 0, c.h - s.t - CROP_MIN);
   if (cropDragState.side === 'left')   c.l = cropClamp(s.l + dx, 0, c.w - s.r - CROP_MIN);
   if (cropDragState.side === 'right')  c.r = cropClamp(s.r - dx, 0, c.w - s.l - CROP_MIN);
+  if (c.frame) { // необрезанные края рамки остаются на местах
+    c.ft = s.ft + (c.t - s.t); c.fb = s.fb + (c.b - s.b);
+    c.fx = s.fx + ((c.l - c.r) - (s.l - s.r)) / 2;
+  }
   applyCrop(cropTarget);
   e.preventDefault();
 });
@@ -1269,7 +1464,8 @@ let activeImgTarget = null;
 // Слайдер масштаба: в режиме обрезки — зум картинки внутри окна,
 // вне режима — масштаб всей (обрезанной) картинки целиком через scale обёртки.
 function syncScaleUI(img) {
-  const scale = (cropTarget === img) ? getImageTransform(img).scale : (getWrapTransform(img).scale || 1);
+  const scale = (frameTarget === img) ? getImageTransform(img).scale / coverScale(img)
+    : (cropTarget === img) ? getImageTransform(img).scale : (getWrapTransform(img).scale || 1);
   imgScaleInput.value = Math.round(scale * 100);
   imgScaleValue.textContent = Math.round(scale * 100) + '%';
 }
@@ -1291,6 +1487,8 @@ function setImageShape(shape) {
     }
   }
   if (shape === 'none') delete wrap.dataset.shape; else wrap.dataset.shape = shape;
+  // окно обрезки могло взять скругление из CSS колоды инлайном — пересчитать, иначе оно перебьёт форму из панели
+  if (hasCrop(getCrop(img))) applyCrop(img);
   syncShapeUI(img);
 }
 function syncShapeUI(img) {
@@ -1415,6 +1613,7 @@ function openImageEditor(img) {
 function closeImageEditor() {
   imgEditorPanel.classList.remove('visible');
   exitCropMode();
+  exitFrameMode();
   if (activeImgTarget) selectBlock(null);
   activeImgTarget = null;
   placeRotHandles();
@@ -1423,7 +1622,9 @@ imgScaleInput.addEventListener('input', () => {
   const val = +imgScaleInput.value;
   imgScaleValue.textContent = val + '%';
   if (!activeImgTarget) return;
-  if (cropTarget === activeImgTarget) {
+  if (frameTarget === activeImgTarget) {
+    setFrameScale(activeImgTarget, val / 100 * coverScale(activeImgTarget));
+  } else if (cropTarget === activeImgTarget) {
     const s = getImageTransform(activeImgTarget);
     s.scale = val / 100;
     applyImageTransform(activeImgTarget);
@@ -1440,30 +1641,97 @@ imgUrlInput.addEventListener('keydown', (e) => {
 imgUrlInput.addEventListener('change', applyImageUrl);
 // Внешние URL идут через /proxy (server.py) и превращаются в data URL —
 // иначе html2canvas не отрендерит cross-origin картинку при экспорте.
+// ===== Новое фото в рамке старого (спека frame-photo, B) =====
+// Рамка — видимый прямоугольник картинки до замены (окно обрезки или сама картинка). Новое фото заполняет её
+// по правилу cover и центрируется; рамка, поля и сдвиг на слайде не меняются — вёрстка не едет.
+// Пока замена идёт (в т. ч. через /proxy), replacing > 0 держит запись шага истории: замена — один шаг.
+var replacing = 0;
+function isPlaceholderSrc(src) {
+  return !src || src === PLACEHOLDER_SRC || /placeholder\.(png|svg)([?#]|$)/i.test(src);
+}
+function captureFrame(img) {
+  if (img.closest('.story-video')) return null;            // B9: подложка ролика — как раньше
+  if (isPlaceholderSrc(img.getAttribute('src') || '')) return null; // B3: заглушка — не рамка
+  if (!img.complete || !img.naturalWidth) return null;     // B3: старая не загрузилась
+  const c = getCrop(img);
+  if (hasCrop(c)) {
+    const vw = c.w - c.l - c.r, vh = c.h - c.t - c.b;
+    return vw > 0 && vh > 0 ? { vw, vh, ft: cropMarginTop(c), fb: cropMarginBottom(c), fx: cropShiftX(c) } : null;
+  }
+  const vw = img.offsetWidth, vh = img.offsetHeight;
+  return vw > 0 && vh > 0 ? { vw, vh, ft: 0, fb: 0, fx: 0 } : null;
+}
+function setFrameCrop(img, f, w, h) {
+  const c = getCrop(img);
+  Object.assign(c, { w, h, l: (w - f.vw) / 2, r: (w - f.vw) / 2, t: (h - f.vh) / 2, b: (h - f.vh) / 2,
+                     frame: 1, ft: f.ft, fb: f.fb, fx: f.fx });
+  const t = getImageTransform(img); t.scale = 1; t.tx = 0; t.ty = 0;
+  applyImageTransform(img);
+  applyCrop(img);
+}
+// Пикселей картинки на пиксель слайда при масштабе снимка 1: у маленькой больше 2 — она «как есть» (B3a)
+function fitIntoFrame(img, f) {
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  if (!(nw > 0 && nh > 0)) { resetCrop(img); return; }   // B3: у новой нет размеров — целиком
+  const k = Math.max(f.vw / nw, f.vh / nh);
+  if (k > 2) {
+    setFrameCrop(img, f, nw, nh);
+    showToast('Фото меньше рамки — вставлено как есть. Двойной клик — увеличить в рамке');
+  } else setFrameCrop(img, f, nw * k, nh * k);
+}
+function waitImageLoad(img, src) {
+  return new Promise(res => {
+    let timer;
+    const done = ok => { clearTimeout(timer); img.removeEventListener('load', onL); img.removeEventListener('error', onE); res(ok); };
+    const onL = () => done(true), onE = () => done(false);
+    img.addEventListener('load', onL); img.addEventListener('error', onE);
+    timer = setTimeout(() => done(img.complete && img.naturalWidth > 0), 20000);
+    img.src = src;
+  });
+}
+async function replaceImageSrc(img, src) {
+  if (frameTarget === img) exitFrameMode();
+  if (cropTarget === img) exitCropMode();
+  const f = captureFrame(img);
+  replacing++;
+  try {
+    if (!f) resetCrop(img); // без рамки — как раньше: старая обрезка не имеет смысла
+    const ok = await waitImageLoad(img, src);
+    if (f) {
+      if (ok) fitIntoFrame(img, f);
+      else setFrameCrop(img, f, f.vw, f.vh); // B4: не загрузилась — рамка остаётся своего размера
+    }
+    if (img === activeImgTarget) { syncScaleUI(img); placeRotHandles(); }
+  } finally { replacing--; }
+}
 async function setImageSrc(img, url) {
   if (!url) return;
-  resetCrop(img); // новая картинка — старая обрезка не имеет смысла
-  if (!/^https?:\/\//i.test(url)) { img.src = url; return; }
+  // B3b: тот же адрес (авто-прокси внешних адресов при загрузке) — не замена: рамка и обрезка не трогаются
+  const same = url === img.getAttribute('src') || url === img.dataset.sourceUrl;
+  if (!/^https?:\/\//i.test(url)) { if (!same) await replaceImageSrc(img, url); return; }
+  if (!same) replacing++;
+  let src = url;
   img.style.opacity = '0.4';
   try {
     const resp = await fetch('/proxy?url=' + encodeURIComponent(url));
     if (!resp.ok) throw new Error('proxy ' + resp.status);
     const blob = await resp.blob();
-    const dataUrl = await new Promise((res, rej) => {
+    src = await new Promise((res, rej) => {
       const r = new FileReader();
       r.onload = () => res(r.result);
       r.onerror = rej;
       r.readAsDataURL(blob);
     });
-    img.src = dataUrl;
     img.dataset.sourceUrl = url;
   } catch (e) {
     console.warn('proxy failed, using direct URL', e);
-    img.src = url; // покажется в браузере, но может пропасть при экспорте
+    src = url; // покажется в браузере, но может пропасть при экспорте
     showToast('⚠ прокси недоступен — запусти python3 server.py');
   } finally {
     img.style.opacity = '';
   }
+  if (same) { img.src = src; return; }
+  try { await replaceImageSrc(img, src); } finally { replacing--; }
 }
 function applyImageUrl() {
   if (!activeImgTarget) return;
@@ -1473,6 +1741,7 @@ function applyImageUrl() {
 }
 function resetImageTransform() {
   if (!activeImgTarget) return;
+  if (frameTarget === activeImgTarget) { resetFrameShot(activeImgTarget); syncScaleUI(activeImgTarget); return; } // B5: мягкий
   const s = getImageTransform(activeImgTarget);
   s.scale = 1; s.tx = 0; s.ty = 0;
   applyImageTransform(activeImgTarget);
@@ -1497,8 +1766,7 @@ function loadFileIntoImage(file, img) {
   if (!file.type.startsWith('image/')) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
-    resetCrop(img); // новая картинка — старая обрезка не имеет смысла
-    img.src = ev.target.result;
+    replaceImageSrc(img, ev.target.result); // в рамку старой картинки (спека frame-photo, B)
     if (img === activeImgTarget) imgUrlInput.value = '[файл: ' + file.name + ']';
   };
   reader.readAsDataURL(file);
@@ -1777,6 +2045,14 @@ function bakeImageGeometry(origStory, cloneStory) {
     // (ширину — для строчных раскладок: блок с width:auto рядом с текстом иначе схлопнется в 0)
     cblock.style.height = oblock.offsetHeight + 'px';
     cblock.style.width = oblock.offsetWidth + 'px';
+    // Верхний crop-margin может схлопнуться через .story-image-block и сдвинуть
+    // его в живом DOM. После position:absolute у обёртки этот сдвиг исчезает.
+    // Возвращаем его на самом блоке картинки, иначе экспорт поднимает фото над текстом.
+    if (parseFloat(getComputedStyle(owrap).marginTop) > 0) {
+      const parentRect = oblock.closest('.block').getBoundingClientRect();
+      cblock.style.position = 'relative';
+      cblock.style.top = ((bRect.top - parentRect.top) / SCALE) + 'px';
+    }
     cwrap.style.position = 'absolute';
     cwrap.style.left = ((wRect.left - bRect.left) / SCALE) + 'px';
     cwrap.style.top = ((wRect.top - bRect.top) / SCALE) + 'px';
@@ -1830,6 +2106,56 @@ function bakeFadeMasks(origStory, cloneStory) {
   });
 }
 
+// html2canvas иногда рисует внутренний img за границами overflow:hidden после
+// запекания кропа. Превращаем видимое окно обрезки в один bitmap того же размера.
+// Растяжка «Как фон» уже запекается выше и имеет геометрию ровно по окну.
+// Радиус скругления обёртки в px запечённого окна W×H: CSS-радиус (px или % — у «Круга») × масштаб обёртки
+function wrapRadiusPx(owrap, img, W, H) {
+  const v = getComputedStyle(owrap).borderTopLeftRadius || '0';
+  const n = parseFloat(v) || 0;
+  if (!n) return 0;
+  if (v.trim().endsWith('%')) return Math.min(W, H) * n / 100;
+  return n * (getWrapTransform(img).scale || 1);
+}
+// Видимая часть обрезанной картинки → bitmap размером окна. У повёрнутой картинки (16.11.2026, слайд 21 колоды
+// Андреева) html2canvas поворачивает содержимое, но обрезает его прямоугольником без поворота и без скругления —
+// поэтому для неё в bitmap запекается и скругление, а обёртке клона снимаются overflow и радиус: html2canvas
+// остаётся только повернуть готовую картинку.
+function bakeCroppedImages(origStory, cloneStory) {
+  const origImgs = origStory.querySelectorAll('.story-image-block img');
+  const cloneImgs = cloneStory.querySelectorAll('.story-image-block img');
+  origImgs.forEach((oimg, i) => {
+    const crop = getCrop(oimg), cimg = cloneImgs[i];
+    const cwrap = cimg && cimg.closest('.img-crop'), owrap = oimg.closest('.img-crop');
+    if (!cwrap || !owrap) return;
+    const rot = getWrapTransform(oimg).rot || 0;
+    if (!hasCrop(crop) && !rot) return;
+    const W = Math.round(parseFloat(cwrap.style.width));
+    const H = Math.round(parseFloat(cwrap.style.height));
+    if (!(W > 0 && H > 0) || !oimg.complete || !oimg.naturalWidth) return;
+    const radius = rot ? wrapRadiusPx(owrap, oimg, W, H) : 0;
+    if (!hasCrop(crop) && !radius) return; // повёрнута без обрезки и формы — html2canvas справляется сам
+    const left = parseFloat(cimg.style.left) || 0, top = parseFloat(cimg.style.top) || 0;
+    const width = parseFloat(cimg.style.width), height = parseFloat(cimg.style.height);
+    const fills = Math.abs(left) < 0.01 && Math.abs(top) < 0.01 && Math.abs(width - W) < 0.01 && Math.abs(height - H) < 0.01;
+    if (fills && !radius) return;
+    // растяжка «как фон» уже перерисовала картинку клона (bakeFadeMasks) — её bitmap не трогаем
+    if (cimg.getAttribute('src') !== oimg.getAttribute('src')) return;
+    try {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      if (radius) {
+        const r = Math.min(radius, W / 2, H / 2);
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, W, H, r) : ctx.rect(0, 0, W, H); ctx.clip();
+      }
+      ctx.drawImage(oimg, left, top, width, height);
+      cimg.src = cv.toDataURL('image/png');
+      Object.assign(cimg.style, { left: '0px', top: '0px', width: W + 'px', height: H + 'px', borderRadius: '0' });
+      if (rot) { cwrap.style.overflow = 'visible'; cwrap.style.borderRadius = '0'; }
+    } catch (e) { console.warn('обрезка не запеклась (картинка с другого сайта?)', e); }
+  });
+}
+
 // Начертания шрифтов, которые реально стоят на слайде: «400 normal 'Onest'», «500 italic 'Cormorant Garamond'»…
 // fonts.ready в клоне html2canvas резолвится сразу, если шрифт там ещё не запрошен, и текст меряется
 // запасным шрифтом, а рисуется настоящим — буквы наезжают (15.10.2026, Cormorant Garamond). Поэтому
@@ -1863,7 +2189,7 @@ async function loadFaces(doc, faces) {
   }
 }
 
-async function captureStory(id, format) {
+async function captureStory(id, format, opts = {}) {
   const el = document.getElementById(id);
   el.querySelectorAll('[contenteditable]').forEach(e => e.blur());
   const faces = storyFontFaces(el);
@@ -1882,15 +2208,21 @@ async function captureStory(id, format) {
   clone.style.zIndex = '-1';
   clone.querySelectorAll('.block-controls').forEach(h => h.remove());
   clone.querySelectorAll('.crop-handle').forEach(h => h.remove());
-  clone.querySelectorAll('.img-crop.cropping').forEach(w => w.classList.remove('cropping'));
+  clone.querySelectorAll('.img-crop.cropping, .img-crop.framing').forEach(w => w.classList.remove('cropping', 'framing'));
+  clone.style.outline = 'none'; clone.style.boxShadow = 'none'; // граница слайда редактора — не в экспорт
   clone.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
   clone.querySelectorAll('.guides').forEach(g => g.remove());
   clone.querySelectorAll('.block.selected').forEach(b => b.classList.remove('selected'));
+  // Для MP4 ролики накладывает сервер: в PNG остаётся картинка-подложка блока. html2canvas видео всё равно
+  // не рисует, но убираем его явно, чтобы под роликом гарантированно была подложка.
+  if (opts.hideVideo) clone.querySelectorAll('.story-video video.clip').forEach(v => v.remove());
   bakeImageGeometry(el, clone);
   bakeFadeMasks(el, clone);
+  bakeCroppedImages(el, clone);
   document.body.appendChild(clone);
   clone.style.height = currentFormat.h + 'px';
-  // выделения: многострочные — кусками по строкам, рукописные — перерисовать под размер в клоне
+  // выделения: без переводов строк внутри, многострочные — кусками по строкам, рукописные — перерисовать под размер в клоне
+  normalizeHighlights(clone);
   splitHighlightsByLine(clone);
   refreshHandDrawn(clone);
   await new Promise(r => setTimeout(r, 100));
@@ -1932,11 +2264,25 @@ function getTextSize(el) {
 }
 
 // Точная подстройка шрифта по пунктам («+» / «−» в панели), поверх S/M/L
+function nestedFontSizes(root) {
+  return [...root.querySelectorAll('*')]
+    .filter(el => el.style.fontSize || (el.tagName === 'FONT' && el.hasAttribute('size')))
+    .map(el => [el, parseFloat(getComputedStyle(el).fontSize)]);
+}
+function shiftNestedFontSizes(sizes, delta) {
+  if (!delta) return;
+  sizes.forEach(([el, size]) => { el.style.fontSize = Math.max(14, size + delta) + 'px'; });
+}
 function adjustFontSize(delta) {
   if (!activeSizeTarget) return;
   const cur = parseFloat(getComputedStyle(activeSizeTarget).fontSize);
-  activeSizeTarget.style.fontSize = Math.max(14, Math.round(cur + delta)) + 'px';
+  const nested = nestedFontSizes(activeSizeTarget);
+  const next = Math.max(14, Math.round(cur + delta));
+  activeSizeTarget.style.fontSize = next + 'px';
+  shiftNestedFontSizes(nested, next - cur);
   updateFontPx();
+  updateLineHeight();
+  refreshHandDrawn(activeSizeTarget);
 }
 // Межстрочный интервал: множитель от кегля (1.38 = 138 %), шаг 0.05; клик по значению — интервал стиля
 function currentLineHeight(el) {
@@ -1991,14 +2337,19 @@ function closeSizeEditor() {
 sizeBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     if (!activeSizeTarget) return;
+    const before = parseFloat(getComputedStyle(activeSizeTarget).fontSize);
+    const nested = nestedFontSizes(activeSizeTarget);
     const idx = +btn.dataset.size;
     SIZE_CLASSES.forEach(c => activeSizeTarget.classList.remove(c));
     // Заголовок/киккер тоже переводим на общую шкалу S/M/L
     activeSizeTarget.classList.remove('story-title', 'story-kicker');
     activeSizeTarget.classList.add(SIZE_CLASSES[idx]);
     activeSizeTarget.style.fontSize = ''; // S/M/L сбрасывает точную подстройку
+    shiftNestedFontSizes(nested, parseFloat(getComputedStyle(activeSizeTarget).fontSize) - before);
     sizeBtns.forEach(b => b.classList.toggle('active', b === btn));
     updateFontPx();
+    updateLineHeight();
+    refreshHandDrawn(activeSizeTarget);
   });
 });
 
@@ -2011,14 +2362,32 @@ const FONTS = [
   { group: 'Гротеск', label: 'Manrope', family: "'Manrope', sans-serif" },
   { group: 'Гротеск', label: 'Geologica', family: "'Geologica', sans-serif" },
   { group: 'Гротеск', label: 'Onest', family: "'Onest', sans-serif" },
+  { group: 'Гротеск', label: 'Ysabeau Office', family: "'Ysabeau Office', sans-serif" },
   { group: 'Антиква', label: 'Playfair Display', family: "'Playfair Display', serif" },
   { group: 'Антиква', label: 'Lora', family: "'Lora', serif" },
+  { group: 'Антиква', label: 'Literata', family: "'Literata', serif" },
+  { group: 'Антиква', label: 'Piazzolla', family: "'Piazzolla', serif" },
+  { group: 'Антиква', label: 'Cormorant Garamond', family: "'Cormorant Garamond', serif" },
+  { group: 'Антиква', label: 'EB Garamond', family: "'EB Garamond', serif" },
+  { group: 'Антиква', label: 'Prata', family: "'Prata', serif" },
+  { group: 'Антиква', label: 'Bona Nova', family: "'Bona Nova', serif" },
   { group: 'Акцидентные', label: 'Unbounded', family: "'Unbounded', sans-serif" },
   { group: 'Акцидентные', label: 'Russo One', family: "'Russo One', sans-serif" },
+  { group: 'Акцидентные', label: 'Dela Gothic One', family: "'Dela Gothic One', sans-serif" },
+  { group: 'Акцидентные', label: 'Tektur', family: "'Tektur', sans-serif" },
+  { group: 'Акцидентные', label: 'Oswald', family: "'Oswald', sans-serif" },
+  { group: 'Акцидентные', label: 'Sangha Kali', family: "'Sangha Kali', sans-serif" },
   { group: 'Моно', label: 'JetBrains Mono', family: "'JetBrains Mono', monospace" },
+  { group: 'Рукописные', label: 'Pecita', family: "'Pecita', cursive" },
 ];
 const fontRow = document.getElementById('font-row');
 const fontCurrent = document.getElementById('font-current');
+const fontSearchWrap = document.createElement('div');
+fontSearchWrap.className = 'font-search-wrap';
+const fontSearch = document.createElement('input');
+fontSearch.id = 'font-search'; fontSearch.className = 'font-search'; fontSearch.type = 'search';
+fontSearch.placeholder = 'Найти шрифт…'; fontSearch.setAttribute('aria-label', 'Найти шрифт');
+fontSearchWrap.appendChild(fontSearch); fontRow.appendChild(fontSearchWrap);
 // Первое имя семейства без кавычек — для сравнения style.fontFamily с data-family
 function famKey(v) { return (v || '').split(',')[0].replace(/['"]/g, '').trim(); }
 let lastGroup = null;
@@ -2039,11 +2408,49 @@ FONTS.forEach(f => {
   btn.addEventListener('mousedown', e => e.preventDefault()); // фокус и выделение остаются в тексте
   btn.addEventListener('click', () => {
     if (!activeSizeTarget) return;
+    // Вставленный rich text может принести собственный font-family на span/font.
+    // Панель выбирает шрифт всего блока: убираем вложенные семейства, чтобы
+    // видимые буквы наследовали новый шрифт, сохраняя размер и начертание.
+    activeSizeTarget.querySelectorAll('*').forEach(el => {
+      el.style.removeProperty('font-family');
+      if (el.tagName === 'FONT') el.removeAttribute('face');
+    });
     activeSizeTarget.style.fontFamily = f.family;
     updateFontBtns();
     refreshHandDrawn(activeSizeTarget);
   });
   fontRow.appendChild(btn);
+});
+const VALERY_FONT_CATALOG = window.VALERY_FONT_CATALOG || [];
+if (VALERY_FONT_CATALOG.length) {
+  const h = document.createElement('div'); h.className = 'font-group';
+  h.textContent = 'Подборка Валерия · нужен файл'; fontRow.appendChild(h);
+  VALERY_FONT_CATALOG.filter(f => !f.available).forEach(f => {
+    const row = document.createElement('div'); row.className = 'font-catalog-item'; row.dataset.name = f.name;
+    const name = document.createElement('strong'); name.textContent = f.name; row.appendChild(name);
+    const status = document.createElement('small'); status.textContent = f.note; row.appendChild(status);
+    if (f.source && !f.source.includes('openrouter.ai/')) {
+      const link = document.createElement('a'); link.href = f.source; link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = 'Страница шрифта ↗'; row.appendChild(link);
+    }
+    fontRow.appendChild(row);
+  });
+}
+const fontEmpty = document.createElement('div'); fontEmpty.className = 'font-empty';
+fontEmpty.textContent = 'Ничего не найдено'; fontEmpty.hidden = true; fontRow.appendChild(fontEmpty);
+fontSearch.addEventListener('input', () => {
+  const query = fontSearch.value.trim().toLocaleLowerCase('ru');
+  const entries = [...fontRow.querySelectorAll('.font-btn, .font-catalog-item')];
+  entries.forEach(el => { el.hidden = !!query && !(el.dataset.name || el.textContent).toLocaleLowerCase('ru').includes(query); });
+  fontRow.querySelectorAll('.font-group').forEach(group => {
+    let next = group.nextElementSibling, visible = false;
+    while (next && !next.classList.contains('font-group') && next !== fontEmpty) {
+      if ((next.classList.contains('font-btn') || next.classList.contains('font-catalog-item')) && !next.hidden) visible = true;
+      next = next.nextElementSibling;
+    }
+    group.hidden = !visible;
+  });
+  fontEmpty.hidden = entries.some(el => !el.hidden);
 });
 function toggleFontList() { fontRow.classList.toggle('open'); }
 fontCurrent.addEventListener('mousedown', e => e.preventDefault());
@@ -2176,6 +2583,7 @@ function syncSlidePanel() {
   const t = document.getElementById('slide-panel-title');
   if (!t || !slides[current]) return;
   t.textContent = 'Слайд ' + (current + 1);
+  if (typeof syncCommentField === 'function') syncCommentField();
   const src = slides[current].querySelector('.story').dataset.bgImage || '';
   document.querySelectorAll('#bg-gallery .bg-preset').forEach(b => b.classList.toggle('active', b.dataset.src === src));
 }
@@ -2330,6 +2738,66 @@ function cleanAroundBoxes(block, targets) {
   block.querySelectorAll('span:not([class]):not([style]), span[style=""]:not([class])').forEach(unwrapSpan);
 }
 function dropEmptyHl(block) { block.querySelectorAll('.hl').forEach(h => { if (!h.textContent) h.remove(); }); }
+// ===== Выделения не накрывают переводы строк (спека specs/2026-11-13-plate-lines-block-copy) =====
+// span.hl с <br> или абзацем внутри рисует плашку у пустой строки, а текст во вложенных <div> не красит вовсе.
+// normalizeHighlights режет такое выделение на куски непрерывного текста (копии исходного span), пробелы по краям
+// кусков выносит наружу, пробельные выделения снимает. Плашки заголовка (.hl[data-box]) не трогает. Идемпотентна.
+const HL_BREAK_SEL = 'br, div, p, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote';
+function hlNeedsNorm(h) {
+  if (h.querySelector(HL_BREAK_SEL)) return true;
+  const t = h.textContent;
+  return !t.trim() || /^\s|\s$/.test(t);
+}
+// Обернуть пробег соседних inline-узлов копией proto — от первого до последнего непробельного символа
+function wrapHlRun(run, proto, out) {
+  const texts = [];
+  run.forEach(n => {
+    if (n.nodeType === 3) { texts.push(n); return; }
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) texts.push(w.currentNode);
+  });
+  const first = texts.find(t => /\S/.test(t.data));
+  if (!first) return;
+  const last = [...texts].reverse().find(t => /\S/.test(t.data));
+  const r = document.createRange();
+  r.setStart(first, first.data.search(/\S/));
+  r.setEnd(last, last.data.length - last.data.match(/\s*$/)[0].length);
+  const sp = proto.cloneNode(false);
+  sp.appendChild(r.extractContents());
+  r.insertNode(sp);
+  out.push(sp);
+}
+function wrapHlRuns(nodes, proto, out) {
+  let run = [];
+  const flush = () => { if (run.length) wrapHlRun(run, proto, out); run = []; };
+  nodes.forEach(n => {
+    if (n.nodeType === 3) { run.push(n); return; }
+    if (n.nodeType !== 1) return;
+    if (n.tagName === 'BR') { flush(); return; }
+    if (n.matches(HL_BREAK_SEL) || n.querySelector(HL_BREAK_SEL)) { flush(); wrapHlRuns([...n.childNodes], proto, out); return; }
+    run.push(n);
+  });
+  flush();
+}
+// Одно выделение → массив получившихся кусков (сам h, если менять нечего)
+function normalizeHlSpan(h) {
+  if (!hlNeedsNorm(h)) return [h];
+  h.querySelectorAll('.hl:not([data-box])').forEach(unwrapSpan); // вложенное выделение: побеждает внешнее (как flattenHl)
+  const parent = h.parentNode, kids = [...h.childNodes];
+  kids.forEach(k => parent.insertBefore(k, h));
+  h.remove();
+  const out = [];
+  wrapHlRuns(kids, h, out);
+  return out;
+}
+function normalizeHighlights(root) {
+  let n = 0;
+  [...(root || document).querySelectorAll('.hl')].forEach(h => {
+    if (!h.isConnected || h.matches('[data-box], .hl-pv') || !hlNeedsNorm(h)) return;
+    normalizeHlSpan(h); n++;
+  });
+  return n;
+}
 function flattenHl(block) { let n; while ((n = block.querySelector('.hl .hl'))) unwrapSpan(n); }
 // Применить эффект к диапазону: style = null — снять выделения с диапазона
 function applyRangeEffect(block, range, style, color) {
@@ -2341,14 +2809,19 @@ function applyRangeEffect(block, range, style, color) {
   const r = document.createRange(); r.setStartAfter(m1); r.setEndBefore(m2);
   const frag = r.extractContents();
   frag.querySelectorAll('.hl').forEach(unwrapSpan);
-  let out = null;
-  if (style) { out = newHlSpan(style, color); out.appendChild(frag); m2.before(out); }
+  let pieces = [];
+  if (style) { const sp = newHlSpan(style, color); sp.appendChild(frag); m2.before(sp); pieces = normalizeHlSpan(sp); }
   else m2.before(frag);
   m1.remove(); m2.remove();
   dropEmptyHl(block); block.normalize();
   const sel = window.getSelection(); sel.removeAllRanges();
-  if (out) { const rr = document.createRange(); rr.selectNodeContents(out); sel.addRange(rr); }
-  return out;
+  pieces = pieces.filter(p => p.isConnected);
+  if (pieces.length) {
+    const rr = document.createRange();
+    rr.setStart(pieces[0], 0); rr.setEnd(pieces[pieces.length - 1], pieces[pieces.length - 1].childNodes.length);
+    sel.addRange(rr);
+  }
+  return pieces[0] || null;
 }
 // Плашка заголовка: стиль/цвет меняются у самой строки; «Заливка» — прямоугольная .box, прозрачный — без фона
 function restylePlaque(el, style, color) {
@@ -2394,10 +2867,11 @@ function applyHl(o) {
     const all = [...block.querySelectorAll('.hl')].filter(h => !h.matches(PLAQUE));
     if (off) all.forEach(unwrapSpan);
     else if (all.length) all.forEach(h => setHlSpan(h, o.style || h.dataset.hl, o.color || h.dataset.hlColor));
-    else if (o.color && hlStyle === 'fill' && !plaques.length) block.style.background = o.color; // прежнее поведение: цвет плашки всего блока
+    // нет выделения и нет выделений в блоке — свотч ничего не делает (до 13.11.2026 красил фон всего блока)
     if (off) block.style.background = '';
   }
   flattenHl(block);
+  normalizeHighlights(block);
   refreshHandDrawn(block);
   syncHlActive();
 }
@@ -2606,19 +3080,25 @@ function buildSaveHTML() {
   closeMoodboard();
   document.querySelectorAll('[contenteditable]').forEach(el => el.blur());
   serializeImageState(); // WeakMap-состояние картинок → data-атрибуты
+  if (typeof writeCommentsElement === 'function') writeCommentsElement();
 
   const clone = document.documentElement.cloneNode(true);
   clone.querySelectorAll('.crop-handle, .guides').forEach(h => h.remove());
   clone.querySelector('body').classList.remove('guides-on');
   clone.style.removeProperty('--tb');
   clone.querySelectorAll('.rot-handles').forEach(h => h.classList.remove('on'));
-  clone.querySelectorAll('#crop-btn.on, #guides-btn.on, .tb-menu.open').forEach(el => el.classList.remove('on', 'open'));
+  clone.querySelectorAll('#crop-btn.on, #guides-btn.on, #preview-sound-btn.on, .tb-menu.open').forEach(el => el.classList.remove('on', 'open'));
+  const psb = clone.querySelector('#preview-sound-btn');
+  const rvb = clone.querySelector('#restart-video-btn');
+  if (rvb) { rvb.setAttribute('disabled', ''); rvb.title = 'На этом слайде нет роликов'; }
+  if (psb) { psb.setAttribute('aria-pressed', 'false'); psb.title = 'Звук роликов в редакторе: включить'; psb.setAttribute('aria-label', psb.title); }
   const fontRowOpen = clone.querySelector('#font-row');
   if (fontRowOpen) fontRowOpen.classList.remove('open');
-  clone.querySelectorAll('.cropping, .dragging, .drop-target, .h-resizing, .selected').forEach(el =>
-    el.classList.remove('cropping', 'dragging', 'drop-target', 'h-resizing', 'selected'));
+  clone.querySelectorAll('.cropping, .framing, .dragging, .drop-target, .h-resizing, .selected').forEach(el =>
+    el.classList.remove('cropping', 'framing', 'dragging', 'drop-target', 'h-resizing', 'selected'));
   clone.querySelectorAll('.image-editor, .text-size-editor, .moodboard-overlay, .sig-overlay, .toast').forEach(el =>
     el.classList.remove('visible'));
+  clone.querySelectorAll('#tab-warning').forEach(el => el.classList.remove('on'));
   // Эти два контейнера заполняются скриптом при каждой загрузке — в файле они
   // должны быть пустыми, иначе после переоткрытия кнопки шрифтов и секции
   // мудборда задублируются.
@@ -2632,17 +3112,42 @@ function buildSaveHTML() {
   return '<!DOCTYPE html>\n' + clone.outerHTML;
 }
 
-async function saveDocument() {
+// Версия файла на диске (st_mtime_ns от server.py, заголовок X-File-Mtime; спека undo-tabs, E): узнаём после загрузки
+// и после каждого сохранения. ⌘S передаёт её серверу; файл изменили в другом месте — сервер отвечает 409, и редактор спрашивает.
+// Старый server.py заголовка не шлёт — версии нет, сохранение как раньше.
+let fileVersion = null;
+if (/^https?:$/.test(location.protocol)) {
+  fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })
+    .then(r => { if (r.ok) fileVersion = r.headers.get('X-File-Mtime') || null; })
+    .catch(() => {});
+}
+async function saveDocument(force) {
   const html = buildSaveHTML();
   const name = decodeURIComponent(location.pathname.split('/').pop() || '') || 'stories.html';
   try {
     if (!/^https?:$/.test(location.protocol)) throw new Error('открыто не через сервер (' + location.protocol + ')');
-    const resp = await fetch('/save?name=' + encodeURIComponent(name), {
+    let url = '/save?name=' + encodeURIComponent(name);
+    if (force === true) url += '&force=1';
+    else if (fileVersion) url += '&base=' + encodeURIComponent(fileVersion);
+    const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
       body: html
     });
+    if (resp.status === 409) {
+      const why = await resp.text().catch(() => '');
+      const gone = /исчез/.test(why);
+      const q = gone
+        ? 'Файл ' + name + ' исчез с диска после открытия. Записать его заново тем, что в этой вкладке?'
+        : 'Файл ' + name + ' изменился после того, как вы открыли его в этой вкладке — его сохранили из другой вкладки или пересобрали. ' +
+          'Перезаписать его тем, что сейчас в этой вкладке? Прежний файл останется в ' + name.replace(/\.html$/, '.backup.html') + '.';
+      if (confirm(q)) return saveDocument(true);
+      showToast('Не сохранено: файл изменён в другом месте. Обновите страницу (⌘R), чтобы увидеть его версию — правки этой вкладки при этом пропадут.');
+      return;
+    }
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    fileVersion = resp.headers.get('X-File-Mtime') || fileVersion;
+    if (typeof commentsSaved === 'function') commentsSaved();
     showToast('💾 Сохранено в ' + name + ' — прежняя версия в ' + name.replace(/\.html$/, '.backup.html'));
   } catch (e) {
     console.warn('POST /save не прошёл, скачиваю файл', e);
@@ -2682,8 +3187,8 @@ function duplicateSlide() {
   const clone = srcWrap.cloneNode(true);
   clone.classList.remove('active');
   clone.querySelectorAll('.crop-handle').forEach(h => h.remove());
-  clone.querySelectorAll('.cropping, .dragging, .drop-target, .h-resizing, .selected').forEach(el =>
-    el.classList.remove('cropping', 'dragging', 'drop-target', 'h-resizing', 'selected'));
+  clone.querySelectorAll('.cropping, .framing, .dragging, .drop-target, .h-resizing, .selected').forEach(el =>
+    el.classList.remove('cropping', 'framing', 'dragging', 'drop-target', 'h-resizing', 'selected'));
 
   // Уникальный id холста: max существующего N + 1 (id не перенумеровываются при
   // удалении, поэтому max, а не count)
@@ -2731,7 +3236,7 @@ imgRotInput.addEventListener('input', () => setImageRotation(+imgRotInput.value)
 function placeRotHandles() {
   const img = activeImgTarget;
   const wrap = img && getCropWrap(img);
-  if (!wrap || cropTarget || !img.closest('.story-wrap.active')) { rotHandles.classList.remove('on'); return; }
+  if (!wrap || cropTarget || frameTarget || !img.closest('.story-wrap.active')) { rotHandles.classList.remove('on'); return; }
   const rect = wrap.getBoundingClientRect();
   const w = getWrapTransform(img), k = SCALE * (w.scale || 1);
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
@@ -2782,6 +3287,8 @@ renderBgGallery(); syncSlidePanel();
 // Колоды, сохранённые до 16.10.2026: вокруг плашек заголовка могли остаться наслоения выделений — вычищаем при загрузке
 document.querySelectorAll('[contenteditable]').forEach(b => { const bx = [...b.querySelectorAll('.box')]; if (bx.length) cleanAroundBoxes(b, bx); });
 convertLegacyFills(document.querySelector('.viewport'));
+// Выделения старой формы (с переводами строк внутри, пробельные) — к форме спеки 2026-11-13-plate-lines-block-copy
+normalizeHighlights(document.querySelector('.viewport'));
 rotReady = true;
 
 // ===== Выбор блока и удаление клавишей =====
@@ -2811,11 +3318,11 @@ document.addEventListener('keydown', (e) => {
 const HISTORY_MAX = 60;
 const viewportEl = document.querySelector('.viewport');
 let undoStack = [], redoStack = [], histTimer = null, restoring = false, lastSnap = null;
-const TRANSIENT = ['selected', 'dragging', 'cropping', 'drop-target', 'h-resizing'];
+const TRANSIENT = ['selected', 'dragging', 'cropping', 'framing', 'drop-target', 'h-resizing'];
 function snapshotDeck() {
   serializeImageState();
   const tmp = viewportEl.cloneNode(true);
-  tmp.querySelectorAll('.crop-handle, .guides').forEach(n => n.remove());
+  tmp.querySelectorAll('.crop-handle, .guides, #slide-comments').forEach(n => n.remove());
   tmp.querySelectorAll(TRANSIENT.map(c => '.' + c).join(',')).forEach(n => n.classList.remove(...TRANSIENT));
   tmp.querySelectorAll('.story-wrap.active').forEach(w => w.classList.remove('active'));
   tmp.querySelectorAll('[class=""]').forEach(n => n.removeAttribute('class'));
@@ -2823,7 +3330,7 @@ function snapshotDeck() {
   tmp.querySelectorAll('[style]').forEach(n => { const c = n.style.cssText; if (c) n.setAttribute('style', c); else n.removeAttribute('style'); });
   return { html: tmp.innerHTML, current };
 }
-function busyGesture() { return !!(dragState || imgDragState || cropDragState || rotDrag || hResizeState); }
+function busyGesture() { return !!(dragState || imgDragState || cropDragState || rotDrag || hResizeState || replacing > 0); }
 function commitHistory() {
   clearTimeout(histTimer); histTimer = null;
   if (restoring) return;
@@ -2831,13 +3338,23 @@ function commitHistory() {
   if (lastSnap && snap.html === lastSnap.html) return; // листание и выбор блока — не шаг
   if (lastSnap) { undoStack.push(lastSnap); if (undoStack.length > HISTORY_MAX) undoStack.shift(); }
   lastSnap = snap; redoStack = [];
+  updateHistoryButtons();
 }
 function scheduleHistory() {
   if (restoring) return;
   clearTimeout(histTimer);
-  histTimer = setTimeout(function tick() { if (busyGesture()) { histTimer = setTimeout(tick, 200); return; } commitHistory(); }, 450);
+  histTimer = setTimeout(function tick() { if (busyGesture()) { histTimer = setTimeout(tick, 200); return; } commitHistory(); updateHistoryButtons(); }, 450);
+  updateHistoryButtons();
 }
-const histObserver = new MutationObserver(() => scheduleHistory());
+// Запись script#slide-comments при сохранении — не правка слайдов (спека slide-comments, C3a): такие мутации не шаг
+const isCommentsMutation = r => {
+  const t = r.target, cid = 'slide-comments';
+  if (t && (t.id === cid || (t.parentNode && t.parentNode.id === cid))) return true;
+  if (r.type !== 'childList') return false;
+  const nodes = [...r.addedNodes, ...r.removedNodes];
+  return nodes.length > 0 && nodes.every(n => n.id === cid);
+};
+const histObserver = new MutationObserver(recs => { if (!recs.every(isCommentsMutation)) scheduleHistory(); });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#inspector, .toolbar, .block-controls')) return;
   setTimeout(() => { if (!busyGesture() && histTimer) commitHistory(); }, 0);
@@ -2845,7 +3362,9 @@ document.addEventListener('click', (e) => {
 function restoreDeck(snap, show) {
   restoring = true;
   closeImageEditor(); closeSizeEditor(); selectBlock(null);
+  const keepComments = document.getElementById('slide-comments'); // комментарии вне истории (спека slide-comments, C3a)
   viewportEl.innerHTML = snap.html;
+  if (keepComments) viewportEl.appendChild(keepComments);
   refreshSlides();
   viewportEl.querySelectorAll('.story-image-block img').forEach(img => { ensureCropWrap(img); attachImageDropHandlers(img); });
   rehydrateImageState(viewportEl);
@@ -2858,29 +3377,75 @@ function restoreDeck(snap, show) {
   histObserver.takeRecords();
   setTimeout(() => { histObserver.takeRecords(); restoring = false; }, 0);
 }
+// Слайды, разметка которых отличается между двумя снимками (спека undo-tabs, B1): индексы по порядку;
+// при разном числе слайдов (дубль) — с первого несовпадения
+// Подпись «N / M» и data-slide пересчитываются при дубле — это не правка слайда, из сравнения они вырезаны.
+function snapWraps(snap) {
+  const t = document.createElement('template'); t.innerHTML = snap.html;
+  return [...t.content.querySelectorAll('.story-wrap')].map(w => {
+    w.removeAttribute('data-slide');
+    w.querySelectorAll(':scope > .story-label').forEach(l => l.remove());
+    return w.outerHTML;
+  });
+}
+function stepSlides(a, b) {
+  const x = snapWraps(a), y = snapWraps(b), out = [];
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) if (x[i] !== y[i]) { out.push(i); if (x.length !== y.length) break; }
+  return out;
+}
+function stepToast(verb, changed, left, none) {
+  if (!changed.length) return verb;
+  const nums = changed.map(i => i + 1);
+  const where = nums.length === 1 ? 'на слайде ' + nums[0]
+    : 'на слайдах ' + nums.slice(0, 5).join(', ') + (nums.length > 5 ? ' и ещё ' + (nums.length - 5) : '');
+  return verb + ' ' + where + ' · ' + (left ? 'ещё ' + left : none);
+}
+// Отмена и повтор переходят к слайду, где изменилось (спека undo-tabs, B2), а не к открытому в момент снимка
 function undo() {
   if (histTimer) commitHistory();
-  if (!undoStack.length) { showToast('Нечего отменять'); return; }
-  const where = lastSnap.current;
+  if (!undoStack.length) { showToast('Нечего отменять'); updateHistoryButtons(); return; }
+  const from = lastSnap;
   redoStack.push(lastSnap);
   lastSnap = undoStack.pop();
-  restoreDeck(lastSnap, where);
-  showToast('Отменено');
+  const changed = stepSlides(from, lastSnap);
+  restoreDeck(lastSnap, changed.length ? changed[0] : current);
+  showToast(stepToast('Отменено', changed, undoStack.length, 'больше нечего отменять'));
+  updateHistoryButtons();
 }
 function redo() {
   if (histTimer) commitHistory();
-  if (!redoStack.length) { showToast('Нечего повторять'); return; }
+  if (!redoStack.length) { showToast('Нечего повторять'); updateHistoryButtons(); return; }
+  const from = lastSnap;
   undoStack.push(lastSnap);
   lastSnap = redoStack.pop();
-  restoreDeck(lastSnap, lastSnap.current);
-  showToast('Повторено');
+  const changed = stepSlides(from, lastSnap);
+  restoreDeck(lastSnap, changed.length ? changed[0] : current);
+  showToast(stepToast('Повторено', changed, redoStack.length, 'больше нечего повторять'));
+  updateHistoryButtons();
+}
+// Кнопки ← → в тулбаре (спека undo-tabs, C): неактивны без шагов, в подсказке число шагов
+function updateHistoryButtons() {
+  const u = document.getElementById('undo-btn'), r = document.getElementById('redo-btn');
+  if (u) {
+    const can = undoStack.length > 0 || !!histTimer;
+    u.disabled = !can;
+    u.title = can ? 'Отменить (⌘Z) · шагов: ' + undoStack.length : 'Нечего отменять';
+  }
+  if (r) {
+    r.disabled = !redoStack.length;
+    r.title = redoStack.length ? 'Повторить (⇧⌘Z) · шагов: ' + redoStack.length : 'Нечего повторять';
+  }
 }
 document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey)) return;
   const el = document.activeElement;
   if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'color') return; // в поле адреса — своя отмена
-  if (e.code === 'KeyZ') { e.preventDefault(); e.stopPropagation(); (e.shiftKey ? redo : undo)(); }
-  else if (e.code === 'KeyY' && e.ctrlKey) { e.preventDefault(); e.stopPropagation(); redo(); }
+  const isUndo = e.code === 'KeyZ', isRedoY = e.code === 'KeyY' && e.ctrlKey;
+  if (!isUndo && !isRedoY) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.repeat) return; // удержание клавиши — не серия отмен (спека undo-tabs, A1)
+  if (isUndo) (e.shiftKey ? redo : undo)(); else redo();
 }, true);
 // стили слайдов — в каноническом виде сразу: тогда отмена возвращает разметку байт в байт
 viewportEl.querySelectorAll('[style]').forEach(n => { const c = n.style.cssText; if (c) n.setAttribute('style', c); else n.removeAttribute('style'); });
@@ -2892,9 +3457,702 @@ let userActed = false;
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => {
   if (userActed) return;
   clearTimeout(histTimer); histTimer = null; undoStack = []; redoStack = []; lastSnap = snapshotDeck();
+  updateHistoryButtons();
 }, 700));
+updateHistoryButtons();
 histObserver.observe(viewportEl, { subtree: true, childList: true, characterData: true, attributes: true,
   attributeFilter: ['style', 'class', 'src', 'data-fade', 'data-shape', 'data-hl', 'data-hl-color', 'data-bg-image'] });
+
+// ===== Колода открыта в нескольких вкладках (спека undo-tabs, D) =====
+// BroadcastChannel по пути файла: «hello» при загрузке, «here» в ответ и каждые 3 с, «bye» на pagehide.
+// Вкладка без сигнала дольше 10 с (крах) перестаёт считаться живой. Каналов нет — плашки нет, без ошибок.
+(function tabPresence() {
+  const warn = document.getElementById('tab-warning');
+  let ch;
+  try { ch = new BroadcastChannel('stories-deck:' + location.pathname); } catch (e) { return; }
+  const me = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const peers = new Map();
+  const send = t => { try { ch.postMessage({ t, id: me }); } catch (e) {} };
+  const sync = () => { if (warn) warn.classList.toggle('on', peers.size > 0); };
+  ch.onmessage = ev => {
+    const m = ev.data || {};
+    if (!m.id || m.id === me) return;
+    if (m.t === 'bye') peers.delete(m.id);
+    else { peers.set(m.id, Date.now()); if (m.t === 'hello') send('here'); }
+    sync();
+  };
+  setInterval(() => {
+    send('here');
+    const now = Date.now();
+    for (const [id, t] of peers) if (now - t > 10000) peers.delete(id);
+    sync();
+  }, 3000);
+  window.addEventListener('pagehide', () => send('bye'));
+  window.addEventListener('pageshow', e => { if (e.persisted) send('hello'); });
+  send('hello');
+})();
+
+// Enter / Shift+Enter внутри выделения оставляет в нём <br> или абзац — чиним, когда текст теряет фокус
+// (во время набора не трогаем курсор). Отдельного шага истории нет: если шаг набора ещё ждёт записи,
+// правка войдёт в него; если уже записан — нормализованный вид заменяет текущий снимок.
+document.addEventListener('focusout', (e) => {
+  const t = e.target;
+  if (!t || !t.isContentEditable || !viewportEl.contains(t) || restoring) return;
+  const pending = !!histTimer;
+  if (!normalizeHighlights(t)) return;
+  refreshHandDrawn(t);
+  if (!pending) { clearTimeout(histTimer); histTimer = null; histObserver.takeRecords(); lastSnap = snapshotDeck(); }
+});
+
+// ===== ⌘C / ⌘V блока (спека specs/2026-11-13-plate-lines-block-copy) =====
+// Выбран блок, фокус не в поле и не в выделенном куске текста → ⌘C кладёт в буфер разметку блока
+// (тип application/x-stories-block, рядом text/plain с его текстом). ⌘V вне текста вставляет её новым блоком
+// на текущий слайд. Скопировали что-то другое — служебного типа в буфере нет, ⌘V обычный.
+const BLOCK_MIME = 'application/x-stories-block';
+const TEXT_PANEL_SEL = '.story-text, .story-text-sm, .story-quote, .story-title, .story-kicker, .story-bullets';
+function copyBlock(block) {
+  serializeImageState(block);
+  const c = block.cloneNode(true);
+  c.querySelectorAll('.crop-handle, .guides').forEach(n => n.remove());
+  [c, ...c.querySelectorAll('*')].forEach(n => n.classList && n.classList.remove(...TRANSIENT));
+  normalizeHighlights(c);
+  return c.outerHTML;
+}
+function blockPos(b) {
+  const t = getTranslate(b);
+  return Math.round(parseFloat(b.style.left) + t.x) + ',' + Math.round(parseFloat(b.style.top) + t.y);
+}
+function pasteBlock(html) {
+  const story = slides[current] && slides[current].querySelector('.story');
+  if (!story || !html) return null;
+  const tpl = document.createElement('template'); tpl.innerHTML = html;
+  const block = tpl.content.querySelector('.block');
+  if (!block) return null;
+  if (histTimer) commitHistory(); // незаписанная правка — своим шагом, до вставки
+  closeImageEditor(); closeSizeEditor();
+  const footer = story.querySelector(':scope > .story-footer');
+  if (footer) story.insertBefore(block, footer); else story.appendChild(block);
+  // абсолютная колода: не класть ровно поверх такого же блока — шаг 24 px (left/top) до свободного места;
+  // собственный сдвиг блока (transform) копируется как есть
+  if (block.style.left && block.style.top) {
+    const taken = new Set([...story.querySelectorAll(':scope > .block')].filter(b => b !== block && b.style.left && b.style.top).map(blockPos));
+    const l0 = parseFloat(block.style.left), t0 = parseFloat(block.style.top);
+    let k = 0;
+    while (taken.has(blockPos(block)) && k < 40) { k++; block.style.left = (l0 + 24 * k) + 'px'; block.style.top = (t0 + 24 * k) + 'px'; }
+  }
+  block.querySelectorAll('.story-image-block img').forEach(img => { ensureCropWrap(img); attachImageDropHandlers(img); });
+  rehydrateImageState(block);
+  refreshFades(block);
+  block.querySelectorAll(TEXT_PANEL_SEL).forEach(wireTextPanel);
+  refreshHandDrawn(block);
+  block.querySelectorAll('video').forEach(v => { try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch {} });
+  selectBlock(block);
+  if (typeof placeRotHandles === 'function') placeRotHandles();
+  commitHistory();
+  histObserver.takeRecords(); // вставка уже записана шагом — наблюдатель не должен планировать второй
+  showToast('Блок вставлен');
+  return block;
+}
+function blockCopyAllowed() {
+  if (!selectedBlock || !selectedBlock.isConnected || mbOverlay.classList.contains('visible')) return false;
+  const el = document.activeElement;
+  if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return false;
+  if (el && el.isContentEditable) {
+    const sel = window.getSelection();
+    if (!selectedBlock.contains(el)) return false;
+    if (sel && sel.rangeCount && !sel.isCollapsed) return false; // выделен кусок текста — обычное копирование
+  }
+  return true;
+}
+document.addEventListener('copy', (e) => {
+  if (!blockCopyAllowed() || !e.clipboardData) return;
+  const block = selectedBlock;
+  const txt = block.querySelector(TEXT_PANEL_SEL);
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', txt ? txt.innerText : '');
+  e.clipboardData.setData(BLOCK_MIME, copyBlock(block));
+  showToast('Блок скопирован, ⌘V — вставить');
+});
+document.addEventListener('paste', (e) => {
+  const el = document.activeElement;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  const html = e.clipboardData && e.clipboardData.getData(BLOCK_MIME);
+  if (!html) return;
+  e.preventDefault();
+  pasteBlock(html);
+});
+
+// ===== Экспорт слайда с роликами в MP4 (спека specs/2026-11-13-video-export) =====
+// Ролик на слайде — .story-video video.clip поверх картинки-подложки того же блока.
+// Браузер снимает PNG слайда без роликов (captureStory с hideVideo) и меряет места роликов на холсте;
+// server.py (POST /video) накладывает ролики ffmpeg-ом и отдаёт MP4.
+// v2 (спека specs/2026-12-10-video-audio): звук и длина — от главного ролика (верхнего по слою);
+// поле длины само берёт длину ролика при переходе на слайд, ручное значение живёт, пока автор на слайде.
+var VIDEO_DEFAULT_SEC = 12, VIDEO_MIN_SEC = 1, VIDEO_MAX_SEC = 60, VIDEO_FPS = 30;
+var videoExportBusy = false;  // var: goTo зовёт updateVideoButton раньше этой строки
+var videoManual = null;       // {id, value} — ручная длина автора на слайде id
+var videoNavHold = 0;         // > 0 — слайды переключает программа (экспорт), ручную длину не сбрасывать
+var videoShownId = null;      // слайд, под который сейчас подставлено поле
+
+function storyVideos(storyId) {
+  const el = document.getElementById(storyId);
+  return el ? [...el.querySelectorAll('.story-video video.clip')] : [];
+}
+function normalizeVideoSeconds(v, fallback) {
+  const n = parseFloat(String(v ?? '').trim().replace(',', '.'));
+  if (!isFinite(n)) return fallback ?? VIDEO_DEFAULT_SEC;
+  return Math.min(VIDEO_MAX_SEC, Math.max(VIDEO_MIN_SEC, n));
+}
+// Длина до целого кадра, 1–60, без хвостовых нулей: 8.8, 15.73, 12
+function videoSecondsRound(sec) {
+  const f = Math.max(1, Math.round(sec * VIDEO_FPS));
+  return Math.min(VIDEO_MAX_SEC, Math.max(VIDEO_MIN_SEC, f / VIDEO_FPS));
+}
+function fmtVideoSeconds(sec) { return String(Number(Number(sec).toFixed(2))); }
+// Главный ролик — блок выше всех по слою (z-index блока, при равенстве — позже в DOM)
+function mainVideo(storyId) {
+  const vids = storyVideos(storyId);
+  if (!vids.length) return null;
+  const el = document.getElementById(storyId);
+  const blocks = [...el.querySelectorAll('.block')];
+  let best = null, bz = -Infinity, bi = -1;
+  vids.forEach(v => {
+    const b = v.closest('.block');
+    const z = b ? blockZ(b) : 0, i = b ? blocks.indexOf(b) : -1;
+    if (z > bz || (z === bz && i >= bi)) { best = v; bz = z; bi = i; }
+  });
+  return best;
+}
+function videoKnownSeconds(v) {
+  return v && isFinite(v.duration) && v.duration > 0 ? videoSecondsRound(v.duration) : null;
+}
+function videoDurationFor(storyId, timeoutMs = 5000) {
+  const v = mainVideo(storyId);
+  if (!v) return Promise.resolve(null);
+  const known = videoKnownSeconds(v);
+  if (known != null) return Promise.resolve(known);
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (done) return; done = true; clearTimeout(t); v.removeEventListener('loadedmetadata', finish); resolve(videoKnownSeconds(v)); };
+    const t = setTimeout(finish, timeoutMs);
+    v.addEventListener('loadedmetadata', finish);
+    if (v.preload === 'none') { try { v.preload = 'metadata'; v.load(); } catch (e) {} }
+  });
+}
+function onVideoDurationChange(input) {
+  const id = storyIds[current];
+  const n = parseFloat(String(input.value ?? '').trim().replace(',', '.'));
+  if (!isFinite(n)) {
+    // пустое или не число — отказ от ручной длины: поле берёт длину ролика (сейчас или по loadedmetadata)
+    if (videoManual && videoManual.id === id) videoManual = null;
+    const known = videoKnownSeconds(mainVideo(id));
+    input.value = fmtVideoSeconds(known ?? VIDEO_DEFAULT_SEC);
+    if (known == null) { videoShownId = null; syncVideoDuration(); }
+    return;
+  }
+  const sec = normalizeVideoSeconds(n);
+  input.value = fmtVideoSeconds(sec);
+  videoManual = { id, value: sec };
+}
+// Зовётся из goTo: при переходе автора на другой слайд ручная длина сбрасывается, поле берёт длину ролика
+function syncVideoDuration() {
+  const id = storyIds[current];
+  if (!id) return;
+  if (videoNavHold > 0) return;
+  if (videoShownId === id) return;
+  videoShownId = id;
+  if (videoManual && videoManual.id !== id) videoManual = null;
+  const input = document.getElementById('video-duration');
+  const v = mainVideo(id);
+  if (!input || !v) return;
+  if (videoManual && videoManual.id === id) { input.value = fmtVideoSeconds(videoManual.value); return; }
+  const known = videoKnownSeconds(v);
+  if (known != null) { input.value = fmtVideoSeconds(known); return; }
+  videoDurationFor(id).then(sec => {
+    if (sec == null || storyIds[current] !== id || videoShownId !== id) return;
+    if (videoManual && videoManual.id === id) return;
+    if (document.activeElement === input) return;   // автор набирает своё число — не перебивать
+    input.value = fmtVideoSeconds(sec);
+  });
+}
+// После программного перебора слайдов (экспорт): поле снова под текущий слайд, ручная длина этого слайда сохраняется
+function resyncVideoDuration() {
+  if (videoNavHold > 0) return;
+  videoShownId = null;
+  syncVideoDuration();
+}
+// Автор ушёл из поля, ничего не поменяв: подставить длину ролика, если она пришла, пока он был в поле
+function onVideoDurationBlur(input) {
+  const id = storyIds[current];
+  if (videoManual && videoManual.id === id) return;
+  const known = videoKnownSeconds(mainVideo(id));
+  if (known != null) input.value = fmtVideoSeconds(known);
+}
+// Масштаб превью: слайд на экране уменьшен transform: scale, координаты холста = экранные / масштаб
+function storyScale(el) {
+  return el.getBoundingClientRect().width / currentFormat.w || 1;
+}
+// У .block сдвиг анимируется (transition 0.15s): замер сразу после сдвига вернул бы начало анимации.
+// На время замера анимация отключается — браузер сразу ставит блоки в конечное положение.
+function measureSettled(el, fn) {
+  const blocks = [...el.querySelectorAll('.block')];
+  const prev = blocks.map(b => b.style.transition);
+  blocks.forEach(b => { b.style.transition = 'none'; });
+  void el.offsetWidth;
+  try { return fn(); }
+  finally { blocks.forEach((b, i) => { b.style.transition = prev[i]; }); }
+}
+function collectVideoSlots(storyId) {
+  const el = document.getElementById(storyId);
+  if (!el) return [];
+  return measureSettled(el, () => collectVideoSlotsNow(el, storyId));
+}
+function videoSoundOn() {
+  const cb = document.getElementById('video-sound');
+  return !cb || cb.checked;
+}
+function collectVideoSlotsNow(el, storyId) {
+  const box = el.getBoundingClientRect(), k = storyScale(el);
+  const main = videoSoundOn() ? mainVideo(storyId) : null;
+  return storyVideos(storyId).map(v => {
+    const r = v.getBoundingClientRect();
+    const cs = getComputedStyle(v);
+    const radius = parseFloat(cs.borderTopLeftRadius) || 0;   // px в координатах элемента — масштаб превью их не меняет
+    return {
+      src: v.getAttribute('src'),
+      x: Math.round((r.left - box.left) / k), y: Math.round((r.top - box.top) / k),
+      w: Math.round(r.width / k), h: Math.round(r.height / k),
+      radius: Math.round(radius),
+      ...(v === main ? { audio: true } : {}),
+    };
+  });
+}
+async function captureStoryForVideo(storyId) {
+  return captureStory(storyId, 'png', { hideVideo: true });
+}
+// Предупреждения критерия 9: блок выше ролика по слою и пересекает его; масштаб/обрезка/поворот/растяжка ролика
+function blockZ(b) { const z = parseInt(getComputedStyle(b).zIndex, 10); return isFinite(z) ? z : 0; }
+function videoExportWarnings(storyId) {
+  const el = document.getElementById(storyId);
+  if (!el) return [];
+  return measureSettled(el, () => videoExportWarningsNow(el, storyId));
+}
+function videoExportWarningsNow(el, storyId) {
+  const out = new Set();
+  const blocks = [...el.querySelectorAll(':scope > .block')];
+  storyVideos(storyId).forEach(v => {
+    const vb = v.closest('.block');
+    const vr = v.getBoundingClientRect();
+    const vi = blocks.indexOf(vb);
+    blocks.forEach((b, i) => {
+      if (b === vb || b.contains(v)) return;
+      const r = b.getBoundingClientRect();
+      const hit = r.left < vr.right - 1 && r.right > vr.left + 1 && r.top < vr.bottom - 1 && r.bottom > vr.top + 1;
+      if (!hit) return;
+      const zb = blockZ(b), zv = blockZ(vb);
+      if (zb > zv || (zb === zv && i > vi)) out.add('Блок поверх ролика в MP4 закроется роликом');
+    });
+    const img = vb && vb.querySelector('.story-image-block img');
+    const wrap = vb && vb.querySelector('.img-crop');
+    let changed = false;
+    if (img) {
+      const t = imageTransforms.get(img) || (img.dataset.imgTransform ? JSON.parse(img.dataset.imgTransform) : null);
+      const w = wrapTransforms.get(img) || (img.dataset.wrapTransform ? JSON.parse(img.dataset.wrapTransform) : null);
+      const c = imageCrops.get(img) || (img.dataset.crop ? JSON.parse(img.dataset.crop) : null);
+      if (t && Number(t.scale ?? 1) !== 1) changed = true;
+      if (w && (Number(w.scale ?? 1) !== 1 || Number(w.rot || 0) !== 0)) changed = true;
+      if (c && (c.t || c.r || c.b || c.l)) changed = true;
+    }
+    if (wrap && wrap.dataset.fade) changed = true;
+    if (changed) out.add('Масштаб/обрезка/поворот/растяжка ролика в MP4 не попадут');
+  });
+  return [...out];
+}
+function exportPrefix() {
+  return 'story-';
+}
+function updateVideoButton() {
+  const btn = document.getElementById('export-video-btn');
+  if (!btn || videoExportBusy) return;
+  const has = storyVideos(storyIds[current]).length > 0;
+  btn.disabled = !has;
+  btn.title = !has ? 'На этом слайде нет роликов'
+    : videoSoundOn() ? 'Скачать текущий слайд видео MP4: ролики на своих местах, звук верхнего ролика'
+                     : 'Скачать текущий слайд видео MP4 без звука';
+}
+async function exportVideo(index, seconds) {
+  if (videoExportBusy) return null;
+  const btn = document.getElementById('export-video-btn');
+  const prev = current;
+  const id = storyIds[index];
+  if (!storyVideos(id).length) { showToast('На этом слайде нет роликов'); return null; }
+  videoExportBusy = true;   // до ожидания метаданных: второй клик не запускает второй экспорт
+  videoNavHold++;           // всё, что ниже, — внутри try: исключение не оставит флаги взведёнными
+  const name = `${exportPrefix()}${String(index + 1).padStart(2, '0')}.mp4`;
+  if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Собираю MP4…'; }
+  try {
+    let sec;
+    if (seconds != null) sec = normalizeVideoSeconds(seconds);
+    else if (videoManual && videoManual.id === id && index === current) sec = videoManual.value;
+    else {
+      sec = await videoDurationFor(id);
+      if (sec == null) { sec = VIDEO_DEFAULT_SEC; showToast('Длина ролика неизвестна, взято 12 с'); }
+    }
+    sec = videoSecondsRound(sec);
+    const sound = videoSoundOn();
+    goTo(index);
+    const slots = collectVideoSlots(id);
+    let warns = [];
+    try { warns = videoExportWarnings(id); } catch (e) { console.error(e); }
+    if (warns.length) showToast(warns.join(' · '));
+    await new Promise(r => setTimeout(r, 100));
+    const png = await captureStoryForVideo(id);
+    let resp;
+    try {
+      resp = await fetch('/video?name=' + encodeURIComponent(name), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ png, slots, duration: sec, sound }),
+      });
+    } catch (e) {
+      throw new Error('Сервер не отвечает: запусти python3 server.py в папке колоды');
+    }
+    if (resp.status === 404 || resp.status === 501) {
+      throw new Error('Старый server.py не умеет собирать видео: скопируй новый из Editor Stories App и перезапусти');
+    }
+    if (!resp.ok) {
+      const t = (await resp.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      throw new Error('MP4 не собрался: ' + (t.slice(0, 220) || resp.status));
+    }
+    const hdr = resp.headers.get('X-Video-Audio');
+    const audio = hdr == null ? null : hdr === '1';
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    if (sound && audio === null) showToast('Старый server.py: MP4 без звука. Скопируй новый из Editor Stories App и перезапусти сервер');
+    else if (sound && audio === false) showToast(`Готово: ${name}. У верхнего ролика нет звука — MP4 без звука`);
+    else showToast(`Готово: ${name}`);
+    return { name, bytes: blob.size, audio };
+  } catch (e) {
+    console.error(e);
+    showToast(e.message || String(e));
+    return null;
+  } finally {
+    videoExportBusy = false;
+    if (btn) { btn.textContent = btn.dataset.label || 'Слайд MP4'; delete btn.dataset.label; }
+    goTo(prev);
+    videoNavHold--;
+    resyncVideoDuration();
+    applyPreviewSound();
+    updateVideoButton();
+  }
+}
+updateVideoButton();
+syncVideoDuration();
+
+// ===== Звук роликов в редакторе и перезапуск (спека specs/2026-12-10-preview-sound) =====
+// Звук слышен только у главного ролика (mainVideo) текущего слайда и только после нажатия #preview-sound-btn.
+// Состояние — в памяти страницы: после перезагрузки выключено, в файл не попадает (атрибут muted в разметке не трогаем —
+// меняется только свойство .muted). Переход автора на слайд запускает его ролики с первого кадра.
+var previewSound = false;
+var previewShownId = null;   // слайд, ролики которого последний раз запускались переходом
+function previewSoundOn() { return previewSound; }
+function allClipVideos() { return [...document.querySelectorAll('.story-video video.clip')]; }
+function playClip(v) {
+  let pr;
+  try { pr = v.play(); } catch (e) { return; }
+  if (!pr || !pr.catch) return;
+  pr.catch(e => {
+    if (!e || e.name !== 'NotAllowedError') return;          // AbortError при быстром переходе и пр. — не наше дело
+    if (!previewSound || v.muted) return;
+    if (mainVideo(previewSlideId()) !== v) return;          // устаревший ролик — состояние не трогаем
+    previewSound = false;
+    updatePreviewButtons();
+    v.muted = true;
+    try { const r = v.play(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+    showToast('Браузер не дал включить звук — нажми ещё раз');
+  });
+}
+// Слайд автора: во время программных переходов (экспорт) звук остаётся у слайда, с которого их начали
+function previewSlideId() { return videoNavHold > 0 && previewShownId ? previewShownId : storyIds[current]; }
+var previewLastMain = null, previewLastCount = -1;
+function applyPreviewSound() {
+  const id = previewSlideId();
+  const main = previewSound && id ? mainVideo(id) : null;
+  const vids = allClipVideos();
+  vids.forEach(v => {
+    const want = v !== main;
+    if (v.muted !== want) v.muted = want;
+  });
+  previewLastMain = main; previewLastCount = document.getElementsByTagName('video').length;
+  if (main && main.paused) playClip(main);
+}
+// Правка слайда без перехода: пересчитать, только если сменился главный ролик или число роликов.
+// Во время перетаскивания блок временно получает z-index 100 (.dragging) — это не смена слоя, пропускаем.
+function previewOnMutation() {
+  if (document.querySelector('.block.dragging')) return;
+  if (videoNavHold === 0 && storyIds[current] && previewShownId !== storyIds[current]) {
+    previewShownId = storyIds[current];   // ⌘Z / ⇧⌘Z сменили слайд мимо goTo (ролики пересозданы и идут с начала)
+  }
+  const id = previewSlideId();
+  const main = previewSound && id ? mainVideo(id) : null;
+  const count = document.getElementsByTagName('video').length;
+  if (main !== previewLastMain || count !== previewLastCount) applyPreviewSound();
+  updatePreviewButtons();
+}
+function restartSlideVideos(storyId) {
+  const id = storyId || storyIds[current];
+  const vids = storyVideos(id);
+  applyPreviewSound();
+  vids.forEach(v => { try { v.currentTime = 0; } catch (e) {} playClip(v); });
+}
+function updatePreviewButtons() {
+  const sb = document.getElementById('preview-sound-btn');
+  if (sb) {
+    sb.classList.toggle('on', previewSound);
+    sb.setAttribute('aria-pressed', previewSound ? 'true' : 'false');
+    const t = 'Звук роликов в редакторе: ' + (previewSound ? 'выключить' : 'включить');
+    sb.title = t; sb.setAttribute('aria-label', t);
+  }
+  const rb = document.getElementById('restart-video-btn');
+  if (rb) {
+    const has = storyIds && storyIds[current] ? storyVideos(storyIds[current]).length > 0 : false;
+    rb.disabled = !has;
+    rb.title = has ? 'Перезапустить ролики слайда с первого кадра' : 'На этом слайде нет роликов';
+  }
+}
+function togglePreviewSound() {
+  previewSound = !previewSound;
+  updatePreviewButtons();
+  applyPreviewSound();
+}
+// Зовётся из goTo: переход автора на другой слайд — его ролики с первого кадра; программные переходы — без перезапуска
+function onSlideShownPreview() {
+  const id = storyIds[current];
+  if (videoNavHold > 0) { updatePreviewButtons(); return; }
+  if (id && id !== previewShownId) {
+    previewShownId = id;
+    if (storyVideos(id).length) restartSlideVideos(id);
+  }
+  applyPreviewSound();
+  updatePreviewButtons();
+}
+// Правки слайда без перехода (слой, вставка, удаление, ⌘Z/⇧⌘Z, дубль): пересчитать главный ролик и кнопку перезапуска
+(function watchSlidesForPreview() {
+  const vp = document.querySelector('.viewport');
+  if (!vp || typeof MutationObserver === 'undefined') return;
+  // сразу в колбэке (микрозадача), а не через кадр: звук должен переехать до следующего действия автора
+  const mo = new MutationObserver(previewOnMutation);
+  mo.observe(vp, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });   // смена формата меняет CSS колоды
+})();
+previewShownId = storyIds[current] || null;
+applyPreviewSound();
+updatePreviewButtons();
+
+// ===== Комментарии к слайдам (спека specs/2026-11-16-slide-comments) =====
+// Источник истины после загрузки — память (slideComments: id холста → текст). В файле — script#slide-comments
+// внутри .viewport (его переносит upgrade_deck.py), пишется только при сохранении. Вне истории отмены:
+// snapshotDeck его вырезает, restoreDeck возвращает на место. Между сохранениями — черновик в localStorage.
+var COMMENTS_KEY = 'stories-comments:' + location.pathname;
+var COMMENTS_TTL = 30 * 24 * 3600 * 1000;
+// var, а не let: syncSlidePanel зовёт syncCommentField ещё до этого места скрипта (при загрузке)
+var slideComments = {};
+var commentsFromFile = {};
+var commentsDeckPrint = '';
+var commentsReady = false;
+function commentsClean(obj) {
+  const ids = new Set(Array.from(document.querySelectorAll('.story-wrap .story')).map(s => s.id).filter(Boolean));
+  const out = {};
+  Object.keys(obj || {}).forEach(id => {
+    const t = String(obj[id] == null ? '' : obj[id]).trim();
+    if (t && ids.has(id)) out[id] = t;
+  });
+  return out;
+}
+function getSlideComments() {
+  const all = commentsClean(slideComments), out = {};
+  slides.forEach(w => { const id = w.querySelector('.story').id; if (id && all[id]) out[id] = all[id]; });
+  return out;
+}
+function sameComments(a, b) {
+  const ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
+}
+function deckFingerprint() {
+  return document.title + '|' + Array.from(document.querySelectorAll('.story-wrap .story')).map(s => s.id).join(',');
+}
+function readCommentsElement() {
+  const el = document.getElementById('slide-comments');
+  if (!el) return {};
+  try {
+    const data = JSON.parse(el.textContent || '{}');
+    return (data && typeof data.comments === 'object' && data.comments) ? data.comments : {};
+  } catch (e) { console.warn('slide-comments: не читается JSON', e); return {}; }
+}
+function writeCommentsElement() {
+  let el = document.getElementById('slide-comments');
+  if (!el) {
+    el = document.createElement('script');
+    el.type = 'application/json';
+    el.id = 'slide-comments';
+    viewportEl.appendChild(el);
+  } else if (el.parentNode !== viewportEl || viewportEl.lastElementChild !== el) {
+    viewportEl.appendChild(el); // последним дочерним элементом viewport
+  }
+  const json = JSON.stringify({ version: 1, comments: getSlideComments() }).replace(/</g, '\\u003C');
+  if (el.textContent !== json) el.textContent = json;
+}
+function saveCommentsDraft() {
+  try {
+    localStorage.setItem(COMMENTS_KEY, JSON.stringify({
+      deck: commentsDeckPrint, saved: commentsFromFile, draft: getSlideComments(), at: Date.now() }));
+  } catch (e) { /* без localStorage работаем без черновика */ }
+}
+function commentsSaved() {
+  commentsFromFile = getSlideComments();
+  try { localStorage.removeItem(COMMENTS_KEY); } catch (e) {}
+}
+function updateCommentsCount() {
+  const el = document.getElementById('comments-count');
+  if (!el) return;
+  const n = Object.keys(getSlideComments()).length;
+  el.textContent = n ? `Комментарии: ${n} из ${totalSlides} слайдов` : 'Комментариев пока нет';
+}
+function syncCommentField() {
+  if (!commentsReady) return;
+  const ta = document.getElementById('slide-comment');
+  if (!ta || !slides[current]) return;
+  const id = slides[current].querySelector('.story').id;
+  if (!id) {
+    ta.disabled = true; ta.value = '';
+    ta.placeholder = 'У этого слайда нет id — комментарий не сохранить';
+  } else {
+    ta.disabled = false;
+    ta.placeholder = 'Заметка к этому слайду — что поправить';
+    const v = slideComments[id] || '';
+    if (ta.value !== v) ta.value = v;
+  }
+  updateCommentsCount();
+}
+function setSlideComment(storyId, text) {
+  if (!storyId) return;
+  const t = String(text == null ? '' : text);
+  if (t.trim()) slideComments[storyId] = t; else delete slideComments[storyId];
+  const ta = document.getElementById('slide-comment');
+  if (ta && slides[current] && slides[current].querySelector('.story').id === storyId && document.activeElement !== ta) ta.value = t;
+  updateCommentsCount();
+  saveCommentsDraft();
+}
+function slideQuote(story) {
+  const c = story.cloneNode(true);
+  c.querySelectorAll('.story-footer, .block-controls, .crop-handle, .guides, script, style, video').forEach(n => n.remove());
+  c.querySelectorAll('br').forEach(n => n.replaceWith(' '));
+  c.querySelectorAll('div, p, li, ul, ol, h1, h2, h3, h4, h5, h6').forEach(n => n.after(' '));
+  const t = (c.textContent || '').replace(/\s+/g, ' ').trim();
+  return t.length > 80 ? t.slice(0, 80) + '…' : t;
+}
+function deckFileName() {
+  let n = '';
+  try { n = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch (e) { n = location.pathname.split('/').pop() || ''; }
+  return n || 'stories.html';
+}
+function commentsMarkdown() {
+  const all = getSlideComments();
+  const n = Object.keys(all).length;
+  if (!n) return '';
+  const d = new Date(), pad = x => String(x).padStart(2, '0');
+  const lines = [`# Комментарии к колоде ${deckFileName()}`, '',
+    `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${n} из ${totalSlides} слайдов`];
+  slides.forEach((w, i) => {
+    const story = w.querySelector('.story');
+    const text = story.id && all[story.id];
+    if (!text) return;
+    lines.push('', `## Слайд ${i + 1}`, '');
+    const q = slideQuote(story);
+    if (q) lines.push('> ' + q, '');
+    lines.push(text);
+  });
+  return lines.join('\n') + '\n';
+}
+async function copyCommentsMarkdown() {
+  const md = commentsMarkdown();
+  if (!md) { showToast('Комментариев пока нет'); return false; }
+  const n = Object.keys(getSlideComments()).length;
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(md); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = md; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+  }
+  showToast(ok ? `Скопировано: ${n} комментариев` : 'Не получилось скопировать — нажми «Сохранить .md»');
+  return ok;
+}
+function downloadCommentsMarkdown() {
+  const md = commentsMarkdown();
+  if (!md) { showToast('Комментариев пока нет'); return null; }
+  const name = deckFileName().replace(/\.html?$/i, '') + '-комментарии.md';
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  showToast('Скачан ' + name);
+  return name;
+}
+(function initSlideComments() {
+  commentsDeckPrint = deckFingerprint();
+  commentsFromFile = commentsClean(readCommentsElement());
+  slideComments = Object.assign({}, commentsFromFile);
+  // устаревшие черновики любых колод
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf('stories-comments:') !== 0) continue;
+      let at = 0; try { at = JSON.parse(localStorage.getItem(k)).at || 0; } catch (e) {}
+      if (Date.now() - at > COMMENTS_TTL) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(COMMENTS_KEY) || 'null'); } catch (e) { draft = null; }
+  if (draft && typeof draft === 'object') {
+    const savedOk = draft.deck === commentsDeckPrint && sameComments(commentsClean(draft.saved), commentsFromFile);
+    if (!savedOk) {
+      console.warn('slide-comments: черновик не от этой версии колоды — не применяю');
+      try { localStorage.removeItem(COMMENTS_KEY); } catch (e) {}
+    } else {
+      const d = commentsClean(draft.draft);
+      if (!sameComments(d, commentsFromFile)) {
+        slideComments = d;
+        setTimeout(() => showToast('Восстановлены несохранённые комментарии — ⌘S, чтобы записать в файл'), 300);
+      } else {
+        try { localStorage.removeItem(COMMENTS_KEY); } catch (e) {}
+      }
+    }
+  }
+  const ta = document.getElementById('slide-comment');
+  if (ta) {
+    ta.addEventListener('input', () => {
+      const id = slides[current] && slides[current].querySelector('.story').id;
+      if (!id) return;
+      if (ta.value.trim()) slideComments[id] = ta.value; else delete slideComments[id];
+      updateCommentsCount();
+      saveCommentsDraft();
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ta.blur(); }
+    });
+  }
+  commentsReady = true;
+  syncCommentField();
+})();
 
 // ── Подпись в футере ──────────────────────────────────────────────
 // Хранится в localStorage. При первом открытии редактор спрашивает адрес блога или имя; «Без подписи» сохраняет
@@ -2925,25 +4183,30 @@ document.getElementById('sig-input').addEventListener('keydown', (e) => {
 
 async function downloadOne(index, format) {
   try {
-    const prev = current; goTo(index);
-    await new Promise(r => setTimeout(r, 100));
-    const ext = format === 'jpeg' ? 'jpg' : 'png';
-    const data = await captureStory(storyIds[index], format);
-    dl(data, `story-${String(index + 1).padStart(2,'0')}.${ext}`);
-    goTo(prev);
+    const prev = current;
+    videoNavHold++;   // программный переход: ролики не перезапускаются, ручная длина видео не сбрасывается
+    try {
+      goTo(index);
+      await new Promise(r => setTimeout(r, 100));
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+      const data = await captureStory(storyIds[index], format);
+      dl(data, `story-${String(index + 1).padStart(2,'0')}.${ext}`);
+    } finally { goTo(prev); videoNavHold--; resyncVideoDuration(); applyPreviewSound(); }
   } catch(e) { console.error(e); alert('Запусти локальный сервер:\npython3 server.py 8089'); }
 }
 async function downloadAll(format) {
   try {
     const ext = format === 'jpeg' ? 'jpg' : 'png';
     const prev = current;
-    for (let i = 0; i < storyIds.length; i++) {
-      goTo(i); await new Promise(r => setTimeout(r, 150));
-      const data = await captureStory(storyIds[i], format);
-      dl(data, `story-${String(i + 1).padStart(2,'0')}.${ext}`);
-      await new Promise(r => setTimeout(r, 200));
-    }
-    goTo(prev);
+    videoNavHold++;   // программный перебор слайдов не сбрасывает ручную длину видео
+    try {
+      for (let i = 0; i < storyIds.length; i++) {
+        goTo(i); await new Promise(r => setTimeout(r, 150));
+        const data = await captureStory(storyIds[i], format);
+        dl(data, `story-${String(i + 1).padStart(2,'0')}.${ext}`);
+        await new Promise(r => setTimeout(r, 200));
+      }
+    } finally { goTo(prev); videoNavHold--; resyncVideoDuration(); applyPreviewSound(); }
   } catch(e) { console.error(e); alert('Запусти локальный сервер:\npython3 server.py 8089'); }
 }
 </script>

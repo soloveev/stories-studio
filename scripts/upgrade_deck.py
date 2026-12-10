@@ -73,7 +73,9 @@ if pre:
 # 5. проверка
 n_old, n_new = old.count('class="story-wrap'), out.count('class="story-wrap')
 img_old, img_new = len(re.findall(r"<img\b", slides)), len(re.findall(r"<img\b", out[out.index('<div class="viewport">'):]))
-if n_old != n_new or img_old > img_new:
-    sys.exit(f"сверка не сошлась: слайдов {n_old} → {n_new}, картинок {img_old} → {img_new}")
+vid_re = r'<video\b[^>]*class="clip"'
+vid_old, vid_new = len(re.findall(vid_re, slides)), len(re.findall(vid_re, out[out.index('<div class="viewport">'):]))
+if n_old != n_new or img_old > img_new or vid_old != vid_new:
+    sys.exit(f"сверка не сошлась: слайдов {n_old} → {n_new}, картинок {img_old} → {img_new}, роликов {vid_old} → {vid_new}")
 new_p.write_text(out, encoding="utf-8")
-print(f"{new_p.name}: {n_new} слайдов, {img_old} картинок, редактор из {tpl_p.name}")
+print(f"{new_p.name}: {n_new} слайдов, {img_old} картинок, {vid_old} роликов, редактор из {tpl_p.name}")
